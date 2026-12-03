@@ -1362,6 +1362,9 @@
     "You already have a collection with that name.": "已有同名合集。",
     "Keep the name under 40 characters.": "名称需少于 40 个字符。",
     "Pick a full folder path.": "请选择完整的文件夹路径。",
-    "That collection doesn't exist anymore.": "该合集已不存在。"
+    "That collection doesn't exist anymore.": "该合集已不存在。",
+    "Go back": "返回",
+    "{date} {year}": "{date} {year}",
+    "{weekday} {date}": "{weekday} {date}"
   }
 }

@@ -10,7 +10,7 @@ import {
   readingProgress,
   shortDate,
   shortDuration,
-  weekday,
+  weekdayDate,
 } from "../format.js";
 import { invoke, fileUrl, listen } from "../tauri.js";
 import { register, show } from "../router.js";
@@ -490,7 +490,7 @@ function dailyPoints(today) {
   const points = [];
   for (let back = 29; back >= 0; back--) {
     const day = addDays(today, -back);
-    points.push({ day, seconds: daySeconds(day), tip: `${weekday(day)} ${shortDate(day, today)}` });
+    points.push({ day, seconds: daySeconds(day), tip: weekdayDate(day, today) });
   }
   return points;
 }

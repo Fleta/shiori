@@ -1362,6 +1362,9 @@
     "You already have a collection with that name.": "已經有同名的合集。",
     "Keep the name under 40 characters.": "名稱需少於 40 個字元。",
     "Pick a full folder path.": "請選擇完整的資料夾路徑。",
-    "That collection doesn't exist anymore.": "此合集已不存在。"
+    "That collection doesn't exist anymore.": "此合集已不存在。",
+    "Go back": "返回",
+    "{date} {year}": "{date} {year}",
+    "{weekday} {date}": "{weekday} {date}"
   }
 }

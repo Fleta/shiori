@@ -1362,6 +1362,9 @@
     "You already have a collection with that name.": "Você já tem uma coleção com esse nome.",
     "Keep the name under 40 characters.": "O nome deve ter menos de 40 caracteres.",
     "Pick a full folder path.": "Escolha o caminho completo de uma pasta.",
-    "That collection doesn't exist anymore.": "Essa coleção não existe mais."
+    "That collection doesn't exist anymore.": "Essa coleção não existe mais.",
+    "Go back": "Voltar",
+    "{date} {year}": "{date} {year}",
+    "{weekday} {date}": "{weekday} {date}"
   }
 }

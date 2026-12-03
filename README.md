@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/lennmoe/shiori/releases"><img src="https://img.shields.io/github/downloads/lennmoe/shiori/total?color=3BA55D" alt="Release downloads"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows" alt="Windows 10 and 11">
-  <img src="image/languages.svg" alt="10 languages">
+  <img src="image/languages.svg" alt="11 languages">
 </p>
 
 <p align="center">
@@ -77,7 +77,7 @@ The app updates itself. Full guide: [Install](https://shioridocs.vercel.app/inst
 | **VNDB** | List sync · Load from VNDB · random pick from your wishlist · recommendations from the VNs you liked |
 | **Capture** | Screenshots and clips of the game window · instant replay · editor: crop, blur, captions, GIF, WebP, MP3 · size limit for Discord |
 | **Online** | Cloud backup · public profile and feed on [shiori.maia.moe](https://shiori.maia.moe) · VN Wrapped |
-| **Make it yours** | 16 themes or your own colors · background image · desktop mascots · 10 languages |
+| **Make it yours** | 16 themes or your own colors · background image · desktop mascots · 11 languages |
 
 <details>
 <summary><b>More screenshots</b></summary>

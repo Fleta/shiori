@@ -1362,6 +1362,9 @@
     "You already have a collection with that name.": "同じ名前のコレクションがすでにあります。",
     "Keep the name under 40 characters.": "名前は40文字未満にしてください。",
     "Pick a full folder path.": "フォルダーのフルパスを選んでください。",
-    "That collection doesn't exist anymore.": "このコレクションはもう存在しません。"
+    "That collection doesn't exist anymore.": "このコレクションはもう存在しません。",
+    "Go back": "戻る",
+    "{date} {year}": "{year}年{date}",
+    "{weekday} {date}": "{date}（{weekday}）"
   }
 }

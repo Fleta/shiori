@@ -1362,6 +1362,9 @@
     "You already have a collection with that name.": "You already have a collection with that name.",
     "Keep the name under 40 characters.": "Keep the name under 40 characters.",
     "Pick a full folder path.": "Pick a full folder path.",
-    "That collection doesn't exist anymore.": "That collection doesn't exist anymore."
+    "That collection doesn't exist anymore.": "That collection doesn't exist anymore.",
+    "Go back": "Go back",
+    "{date} {year}": "{date} {year}",
+    "{weekday} {date}": "{weekday} {date}"
   }
 }

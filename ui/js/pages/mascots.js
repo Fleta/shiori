@@ -629,7 +629,7 @@ function mascotSettings(item, personalities) {
 
     const done = el("button", { class: "btn small" }, "Done");
     done.onclick = close;
-    const back = el("button", { class: "studio-back", title: "Back", "aria-label": "Back" }, "←");
+    const back = el("button", { class: "studio-back", title: "Go back", "aria-label": "Go back" }, "←");
     back.onclick = close;
 
     const topbar = el(

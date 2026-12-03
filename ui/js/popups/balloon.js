@@ -50,12 +50,18 @@ function hush() {
 
 balloon.addEventListener("click", () => invoke("hide_balloon"));
 
+async function followLanguage() {
+  document.documentElement.lang = await invoke("ui_language");
+}
+
 async function start() {
   await followTheme();
+  await followLanguage();
   settings = (await invoke("get_state")).settings || {};
   await listen("settings-changed", (event) => {
     settings = event.payload || {};
     applyBalloon(balloon, balloonStyle(settings, speaker));
+    followLanguage();
   });
   await listen("say", (event) => say(event.payload));
   await listen("hush", hush);

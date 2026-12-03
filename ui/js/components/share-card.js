@@ -6,6 +6,7 @@ import {
   midnight,
   monthName,
   parseDay,
+  withYear,
 } from "../format.js";
 import { t } from "../i18n.js";
 
@@ -64,7 +65,7 @@ export function collect(games, kind, today = midnight(new Date())) {
   const title = weekly
     ? t("My week in visual novels")
     : t("My {month} in visual novels", { month: monthName(start) });
-  const subtitle = `${dayMonth(start)} – ${dayMonth(end)} ${end.getFullYear()}`;
+  const subtitle = withYear(`${dayMonth(start)} – ${dayMonth(end)}`, end);
 
   const days = [];
   for (let day = start; day <= end; day = addDays(day, 1)) {

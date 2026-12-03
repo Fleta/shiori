@@ -1362,6 +1362,9 @@
     "You already have a collection with that name.": "Коллекция с таким названием уже есть.",
     "Keep the name under 40 characters.": "Название должно быть короче 40 символов.",
     "Pick a full folder path.": "Выберите полный путь к папке.",
-    "That collection doesn't exist anymore.": "Этой коллекции больше нет."
+    "That collection doesn't exist anymore.": "Этой коллекции больше нет.",
+    "Go back": "Назад",
+    "{date} {year}": "{date} {year}",
+    "{weekday} {date}": "{weekday} {date}"
   }
 }
