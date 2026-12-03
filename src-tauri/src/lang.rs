@@ -4,7 +4,7 @@ use serde::Serialize;
 use serde_json::Value;
 use windows::Win32::Globalization::GetUserDefaultLocaleName;
 
-const FILES: [(&str, &str); 10] = [
+const FILES: [(&str, &str); 11] = [
     ("en", include_str!("../../ui/locales/en.json")),
     ("fr", include_str!("../../ui/locales/fr.json")),
     ("es", include_str!("../../ui/locales/es.json")),
@@ -15,6 +15,7 @@ const FILES: [(&str, &str); 10] = [
     ("zh-TW", include_str!("../../ui/locales/zh-TW.json")),
     ("zh-HK", include_str!("../../ui/locales/zh-HK.json")),
     ("zh-CN", include_str!("../../ui/locales/zh-CN.json")),
+    ("ko", include_str!("../../ui/locales/ko.json")),
 ];
 
 static LANGUAGES: LazyLock<Vec<(&'static str, Value)>> = LazyLock::new(|| {
@@ -35,11 +36,19 @@ pub fn data(code: &str) -> &'static Value {
 fn system_language() -> &'static str {
     let mut buffer = [0u16; 85];
     let len = unsafe { GetUserDefaultLocaleName(&mut buffer) };
-    let locale = String::from_utf16_lossy(&buffer[..len.max(1) as usize - 1]).to_lowercase();
+    language_for(&String::from_utf16_lossy(&buffer[..len.max(1) as usize - 1]))
+}
+
+fn language_for(locale: &str) -> &'static str {
+    let locale = locale.to_lowercase();
     FILES
         .iter()
         .map(|(code, _)| *code)
-        .find(|code| locale.starts_with(&code.to_ascii_lowercase()))
+        .find(|code| {
+            locale
+                .strip_prefix(&code.to_ascii_lowercase())
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('-'))
+        })
         .unwrap_or("en")
 }
 
@@ -101,6 +110,17 @@ mod tests {
         }
         assert_eq!(resolve("fr"), "fr");
         assert_eq!(tr("Reading", "en"), "Reading");
+    }
+
+    #[test]
+    fn windows_locales_match_whole_language_codes() {
+        assert_eq!(language_for("ko-KR"), "ko");
+        assert_eq!(language_for("ja-JP"), "ja");
+        assert_eq!(language_for("pt-BR"), "pt");
+        assert_eq!(language_for("zh-TW"), "zh-TW");
+        assert_eq!(language_for("fr"), "fr");
+        assert_eq!(language_for("kok-IN"), "en");
+        assert_eq!(language_for("de-DE"), "en");
     }
 
     #[test]

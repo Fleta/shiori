@@ -1313,6 +1313,9 @@
     "You already have a collection with that name.": "Bạn đã có bộ sưu tập với tên này.",
     "Keep the name under 40 characters.": "Tên phải ngắn hơn 40 ký tự.",
     "Pick a full folder path.": "Hãy chọn đường dẫn thư mục đầy đủ.",
-    "That collection doesn't exist anymore.": "Bộ sưu tập này không còn tồn tại."
+    "That collection doesn't exist anymore.": "Bộ sưu tập này không còn tồn tại.",
+    "Go back": "Quay lại",
+    "{date} {year}": "{date} {year}",
+    "{weekday} {date}": "{weekday} {date}"
   }
 }

@@ -52,6 +52,11 @@ body {
   transition: background 0.25s;
 }
 
+html:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 h1,
 h2,
 h3 {

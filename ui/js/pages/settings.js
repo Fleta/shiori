@@ -460,7 +460,7 @@ function screenshotsSection() {
   });
   const volumeLabel = el("span", { class: "muted", style: { width: "44px", textAlign: "right" } });
   const showVolume = () =>
-    (volumeLabel.textContent = Number(volume.value) ? `${volume.value}%` : "Off");
+    (volumeLabel.textContent = Number(volume.value) ? `${volume.value}%` : t("Off"));
   volume.oninput = showVolume;
   volume.onchange = () => save({ screenshot_volume: Number(volume.value) });
   showVolume();

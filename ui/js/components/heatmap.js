@@ -1,5 +1,5 @@
 import { el, svg } from "../dom.js";
-import { addDays, exactDuration, isoDay, midnight, parseDay, shortDate, shortMonth, weekday } from "../format.js";
+import { addDays, exactDuration, isoDay, midnight, parseDay, shortMonth, weekdayDate } from "../format.js";
 import { t } from "../i18n.js";
 import { store } from "../store.js";
 import { call } from "../ui.js";
@@ -25,7 +25,7 @@ function someNames(names) {
 }
 
 function tipText(day, info, mark, today) {
-  const date = `${weekday(day)} ${shortDate(day, today)}`;
+  const date = weekdayDate(day, today);
   const lines = [info ? `${date}  ·  ${exactDuration(info.seconds)}  ·  ${someNames(info.names)}` : `${date}  ·  ${t("nothing read")}`];
   if (mark?.finished.length) {
     lines.push(`⚑ ${t("Finished: {names}", { names: someNames(mark.finished) })}`);

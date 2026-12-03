@@ -1,5 +1,5 @@
 import { $, el, html, template } from "../dom.js";
-import { dayMonth, plural } from "../format.js";
+import { fullDate, plural } from "../format.js";
 import { fileUrl, invoke } from "../tauri.js";
 import { register, show } from "../router.js";
 import { store, subscribe } from "../store.js";
@@ -111,7 +111,7 @@ const order = () => (store.settings.screenshots_order === "date" ? "date" : "gam
 
 function dayTitle(seconds) {
   const date = new Date(seconds * 1000);
-  return `${dayMonth(date)} ${date.getFullYear()}`;
+  return fullDate(date);
 }
 
 function buildSections(visible) {
@@ -352,7 +352,7 @@ function formatTaken(text) {
     return text;
   }
   const time = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-  return `${dayMonth(date)} ${date.getFullYear()}, ${time}`;
+  return `${fullDate(date)}, ${time}`;
 }
 
 async function selectShot(i) {

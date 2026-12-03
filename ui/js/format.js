@@ -74,9 +74,20 @@ export function dayMonth(date) {
   return t("{day} {month}", { day: date.getDate(), month: shortMonth(date) });
 }
 
+export function withYear(label, date) {
+  return t("{date} {year}", { date: label, year: date.getFullYear() });
+}
+
+export function fullDate(date) {
+  return withYear(dayMonth(date), date);
+}
+
 export function shortDate(date, today = new Date()) {
-  const label = dayMonth(date);
-  return date.getFullYear() === today.getFullYear() ? label : `${label} ${date.getFullYear()}`;
+  return date.getFullYear() === today.getFullYear() ? dayMonth(date) : fullDate(date);
+}
+
+export function weekdayDate(date, today = new Date()) {
+  return t("{weekday} {date}", { weekday: weekday(date), date: shortDate(date, today) });
 }
 
 export function midnight(date) {

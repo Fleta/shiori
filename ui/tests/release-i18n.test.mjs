@@ -3,7 +3,7 @@ import { equal, ok, rejects } from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
-const codes = ["en", "ja", "fr", "es", "pt", "ru", "vi", "zh-CN", "zh-HK", "zh-TW"];
+const codes = ["en", "ja", "fr", "es", "pt", "ru", "vi", "zh-CN", "zh-HK", "zh-TW", "ko"];
 const locales = Object.fromEntries(await Promise.all(codes.map(async (code) => [
   code,
   JSON.parse(await readFile(new URL(`../locales/${code}.json`, import.meta.url), "utf8")).ui,
