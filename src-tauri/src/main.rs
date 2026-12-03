@@ -260,6 +260,7 @@ fn main() {
             commands::library::get_library,
             commands::collections::save_collection,
             commands::collections::set_collection_folder,
+            commands::collections::set_collection_order,
             commands::collections::move_collection,
             commands::collections::delete_collection,
             commands::collections::set_game_collections,

@@ -18,6 +18,7 @@ import { loadLanguage, t, translateTree } from "./i18n.js";
 import "./pages/home.js";
 import "./pages/cover.js";
 import "./pages/library.js";
+import "./pages/lists.js";
 import "./pages/game.js";
 import "./pages/wishlist.js";
 import "./pages/vndb-lists.js";

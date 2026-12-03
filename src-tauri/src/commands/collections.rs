@@ -9,6 +9,7 @@ use crate::screenshots;
 use crate::state::{Cmd, Shared};
 
 const MAX_NAME: usize = 40;
+const MAX_DESCRIPTION: usize = 300;
 
 fn folders(cfg: &mut Config) -> HashMap<String, (PathBuf, bool)> {
     let keys: Vec<String> = cfg.all_games().keys().cloned().collect();
@@ -103,27 +104,83 @@ fn new_id(cfg: &Config) -> String {
     }
 }
 
+fn clean_description(text: &str) -> Result<String, String> {
+    let text = text.trim().replace("
+", "
+");
+    if text.chars().count() > MAX_DESCRIPTION {
+        return Err(format!("Keep the description under {MAX_DESCRIPTION} characters."));
+    }
+    Ok(text)
+}
+
 #[tauri::command(async)]
-pub fn save_collection(shared: SharedState, id: Option<String>, name: String) -> Result<String, String> {
+pub fn save_collection(
+    shared: SharedState,
+    id: Option<String>,
+    name: String,
+    description: Option<String>,
+    cover: Option<String>,
+    public: Option<bool>,
+) -> Result<String, String> {
     let mut saved = String::new();
     change(&shared, |cfg| {
         let id = id.filter(|id| !id.is_empty()).unwrap_or_else(|| new_id(cfg));
         let name = clean_name(cfg, &id, &name)?;
+        let description = description.as_deref().map(clean_description).transpose()?;
+        let cover = cover
+            .map(|key| key.trim().to_string())
+            .filter(|key| key.is_empty() || cfg.all_games().contains_key(key));
         let mut list = screenshots::collection_list(cfg);
-        match list.iter_mut().find(|c| c.get("id").and_then(Value::as_str) == Some(id.as_str())) {
-            Some(found) => {
-                found.insert("name".into(), json!(name));
+        let found = match list.iter_mut().position(|c| c.get("id").and_then(Value::as_str) == Some(id.as_str())) {
+            Some(index) => &mut list[index],
+            None => {
+                list.push(Map::from_iter([
+                    ("id".into(), json!(id)),
+                    ("name".into(), json!("")),
+                    ("folder".into(), json!("")),
+                ]));
+                list.last_mut().expect("just pushed")
             }
-            None => list.push(Map::from_iter([
-                ("id".into(), json!(id)),
-                ("name".into(), json!(name)),
-                ("folder".into(), json!("")),
-            ])),
+        };
+        found.insert("name".into(), json!(name));
+        if let Some(description) = description {
+            found.insert("description".into(), json!(description));
+        }
+        found.remove("icon");
+        if let Some(public) = public {
+            found.insert("public".into(), json!(public));
+        }
+        if let Some(cover) = cover {
+            found.insert("cover".into(), json!(cover));
         }
         saved = id;
         save_list(cfg, list)
     })?;
     Ok(saved)
+}
+
+#[tauri::command(async)]
+pub fn set_collection_order(shared: SharedState, id: String, keys: Vec<String>) -> Result<(), String> {
+    let mut cfg = shared.config.lock().unwrap();
+    let games = cfg.all_games();
+    let mut order: Vec<String> = Vec::new();
+    for key in keys {
+        if games.contains_key(&key) && !order.contains(&key) {
+            order.push(key);
+        }
+    }
+    let mut list = screenshots::collection_list(&cfg);
+    let found = list
+        .iter_mut()
+        .find(|c| c.get("id").and_then(Value::as_str) == Some(id.as_str()))
+        .ok_or("That collection doesn't exist anymore.")?;
+    found.insert("order".into(), json!(order));
+    save_list(&mut cfg, list)?;
+    let settings = cfg.data().clone();
+    drop(cfg);
+    shared.emit("settings-changed", settings);
+    Ok(())
 }
 
 #[tauri::command(async)]

@@ -1,0 +1,45 @@
+<div class="lists-overview" data-id="overview">
+  <div class="page-head">
+    <h2>Lists</h2>
+    <div class="row">
+      <button class="btn" data-id="new">+ New list</button>
+    </div>
+  </div>
+
+  <section class="lists-section">
+    <div class="lists-label">Your lists</div>
+    <div class="lists-grid" data-id="mine"></div>
+  </section>
+
+  <section class="lists-section" data-id="suggest-box">
+    <div class="lists-label">Quick start</div>
+    <div class="lists-suggest" data-id="suggest"></div>
+  </section>
+
+  <section class="lists-section">
+    <div class="lists-label">By status</div>
+    <div class="lists-grid compact" data-id="auto"></div>
+  </section>
+</div>
+
+<div class="lists-detail" data-id="detail" hidden>
+  <button class="btn secondary lists-back" data-id="back">‹ All lists</button>
+  <div class="list-hero" data-id="hero"></div>
+  <div class="page-head lib-tools">
+    <div class="seg sort-bar">
+      <div class="sort-options" data-id="sort"></div>
+    </div>
+    <div class="row">
+      <input type="search" data-id="filter" placeholder="Filter…" />
+      <select data-id="status">
+        <option value="">All statuses</option>
+        <option value="playing">Reading</option>
+        <option value="finished">Finished</option>
+        <option value="stalled">Stalled</option>
+        <option value="dropped">Dropped</option>
+      </select>
+    </div>
+  </div>
+  <div class="muted small-text lists-hint" data-id="hint"></div>
+  <div class="lists-vns" data-id="vns"></div>
+</div>
