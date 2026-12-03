@@ -447,6 +447,7 @@ fn payload(shared: &Shared, fetch: Option<bool>) -> Value {
     let cfg = shared.config.lock().unwrap();
     let games = crate::commands::library::visible_games(&cfg);
     let hide_vns = cfg.bool(HIDE_VNS);
+    let collections = crate::screenshots::collection_list(&cfg);
     drop(cfg);
     let mut vns = Vec::new();
     let mut hidden_keys = Vec::new();
@@ -488,9 +489,58 @@ fn payload(shared: &Shared, fetch: Option<bool>) -> Value {
     let days = reading_days(keys.values().copied());
     if hide_vns {
         let every: Vec<String> = games.iter().map(|(key, _)| short_key(key)).collect();
-        return json!({ "public": true, "now": Value::Null, "vns": [], "hidden": every, "days": days });
+        return json!({ "public": true, "now": Value::Null, "vns": [], "hidden": every, "days": days, "lists": [] });
     }
-    json!({ "public": true, "now": now, "vns": vns, "hidden": hidden_keys, "days": days })
+    let lists = public_lists(&collections, &keys);
+    json!({ "public": true, "now": now, "vns": vns, "hidden": hidden_keys, "days": days, "lists": lists })
+}
+
+fn public_lists(collections: &[Map<String, Value>], shown: &std::collections::HashMap<String, &Map<String, Value>>) -> Vec<Value> {
+    collections
+        .iter()
+        .filter(|list| list.get("public").and_then(Value::as_bool).unwrap_or(false))
+        .filter_map(|list| {
+            let id = entry_text(list, "id");
+            if id.is_empty() {
+                return None;
+            }
+            let order: Vec<String> = list
+                .get("order")
+                .and_then(Value::as_array)
+                .map(|keys| keys.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                .unwrap_or_default();
+            let mut members: Vec<(&String, &Map<String, Value>)> = shown
+                .iter()
+                .filter(|(_, entry)| crate::screenshots::collections_of(entry).contains(&id))
+                .map(|(key, entry)| (key, *entry))
+                .collect();
+            let rank = |key: &String| order.iter().position(|other| other == key).unwrap_or(usize::MAX);
+            members.sort_by(|a, b| {
+                rank(a.0).cmp(&rank(b.0)).then_with(|| {
+                    crate::screenshots::display_name(a.0, a.1).to_lowercase().cmp(&crate::screenshots::display_name(b.0, b.1).to_lowercase())
+                })
+            });
+            let mut vns: Vec<String> = Vec::new();
+            for (_, entry) in &members {
+                if let Some(vn) = vndb_id(entry) {
+                    if !vns.contains(&vn) {
+                        vns.push(vn);
+                    }
+                }
+            }
+            let cover = shown
+                .get(&entry_text(list, "cover"))
+                .and_then(|entry| vndb_id(entry))
+                .filter(|vn| vns.contains(vn));
+            Some(json!({
+                "id": id,
+                "n": entry_text(list, "name"),
+                "d": entry_text(list, "description"),
+                "v": vns,
+                "c": cover,
+            }))
+        })
+        .collect()
 }
 
 const HISTORY_DAYS: i64 = 400;
