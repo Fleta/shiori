@@ -19,7 +19,7 @@ function build(container) {
   part("wrong-vn").onclick = explainWrongVn;
   part("open-game").onclick = () => show("game", { key: store.snapshot.key });
   part("set-section").onclick = editSection;
-  part("section").onclick = () => store.snapshot.section_type === "manual" && editSection();
+  part("section").onclick = editSection;
   part("refresh").onclick = fillWindows;
   part("window").onchange = (event) => {
     const changes = { manual_target: { exe: event.target.value, title_contains: "" } };
@@ -60,8 +60,8 @@ function renderSnapshot(snap) {
   const manual = snap.section_type === "manual";
   part("section").hidden = !snap.section_label;
   part("section").textContent = snap.section_label;
-  part("section").classList.toggle("editable", manual);
-  part("section").title = manual ? t("Set by you — click to change") : t("Read from the window title");
+  part("section").classList.add("editable");
+  part("section").title = manual ? t("Set by you — click to change") : t("Read from the window title — click to change");
   part("set-section").hidden = !!snap.section_label;
   const length = snap.vn?.length_minutes;
   const percent = readingProgress(snap.playtime_seconds, length);
@@ -87,49 +87,92 @@ function renderSnapshot(snap) {
 
 async function editSection() {
   const snap = store.snapshot;
-  const current = snap.section_type === "manual" ? snap.section_label : "";
+  const game = await call("get_game", { key: snap.key });
+  const entry = game?.entry || {};
+  let mode = ["custom", "hidden"].includes(entry.section_mode) ? entry.section_mode : "auto";
   const input = el("input", {
     type: "text",
     class: "wide",
-    value: current,
+    value: entry.section || "",
     placeholder: "Yoshino Route, Chapter 3…",
     maxlength: 100,
   });
+  const ignore = el("input", {
+    type: "text",
+    class: "wide",
+    value: (entry.title_ignore || []).join(", "),
+    placeholder: "10th Anniversary Edition, TOP!",
+    maxlength: 400,
+  });
+  const hint = el("p", { class: "muted small" });
+  const textRow = el("label", { class: "field" }, el("span", {}, "Your text"), input);
+  const ignoreRow = el(
+    "label",
+    { class: "field" },
+    el("span", {}, "Ignore these words"),
+    ignore,
+    el("span", { class: "muted small" }, "Separate them with commas. They're removed from the window title."),
+  );
+  const HINTS = {
+    auto: "Read from the window title. Your text shows only when the title says nothing.",
+    custom: "Your text is always shown on Discord, whatever the window title says.",
+    hidden: "Nothing is shown under the title on Discord.",
+  };
+  const seg = el(
+    "div",
+    { class: "seg" },
+    el("button", { "data-v": "auto" }, "From the window"),
+    el("button", { "data-v": "custom" }, "My text"),
+    el("button", { "data-v": "hidden" }, "Hide"),
+  );
+  const paint = (value) => {
+    mode = value;
+    segmented(seg, mode, paint);
+    hint.textContent = t(HINTS[mode]);
+    textRow.hidden = mode === "hidden";
+    ignoreRow.hidden = mode !== "auto";
+  };
+  paint(mode);
 
   const answer = await openDialog({
     title: "Route / chapter",
     body: el(
       "div",
       { style: { display: "grid", gap: "12px" } },
-      el(
-        "p",
-        { class: "muted" },
-        "The window title doesn't say where you are. Type it here and it's shown on Discord. " +
-          "Anything read from the title later takes over.",
-      ),
-      input,
+      seg,
+      hint,
+      el("p", { class: "muted small", style: { wordBreak: "break-word" } }, t("Window title: {title}", { title: snap.raw_title || "—" })),
+      textRow,
+      ignoreRow,
     ),
     actions: [
-      current && { label: "Clear", kind: "secondary", value: "clear" },
       { label: "Cancel", kind: "secondary", value: null },
       { label: "Save", value: "save" },
-    ].filter(Boolean),
+    ],
     onOpen: (finish) => {
-      input.focus();
-      input.select();
-      input.onkeydown = (event) => {
-        if (event.key === "Enter") {
-          finish("save");
-        }
-      };
+      for (const field of [input, ignore]) {
+        field.onkeydown = (event) => {
+          if (event.key === "Enter") {
+            finish("save");
+          }
+        };
+      }
     },
   });
 
   if (!answer) {
     return;
   }
-  const section = answer === "clear" ? "" : input.value.trim();
-  await call("update_game", { key: snap.key, fields: { section } });
+  const words = ignore.value
+    .split(",")
+    .map((word) => word.trim())
+    .filter(Boolean)
+    .slice(0, 20)
+    .map((word) => word.slice(0, 80));
+  await call("update_game", {
+    key: snap.key,
+    fields: { section: input.value.trim(), section_mode: mode === "auto" ? "" : mode, title_ignore: words },
+  });
 }
 
 async function explainWrongVn() {

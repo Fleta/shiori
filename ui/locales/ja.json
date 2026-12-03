@@ -22,7 +22,17 @@
     "Still running in the tray": "タスクトレイで動作中です",
     "Right-click its icon to quit": "終了するにはアイコンを右クリック",
     "Press {} again to stop.": "もう一度 {} を押すと止まります。",
-    "Idle": "放置中"
+    "Idle": "放置中",
+    "Your text": "あなたのテキスト",
+    "My text": "自分のテキスト",
+    "From the window": "ウィンドウから",
+    "Ignore these words": "無視する言葉",
+    "Separate them with commas. They're removed from the window title.": "カンマで区切ってください。ウィンドウタイトルから取り除かれます。",
+    "Read from the window title. Your text shows only when the title says nothing.": "ウィンドウタイトルから読み取ります。タイトルに何もない時だけあなたのテキストを表示します。",
+    "Your text is always shown on Discord, whatever the window title says.": "ウィンドウタイトルに関係なく、あなたのテキストを常に Discord に表示します。",
+    "Nothing is shown under the title on Discord.": "Discord のタイトルの下に何も表示しません。",
+    "Window title: {title}": "ウィンドウタイトル：{title}",
+    "Read from the window title — click to change": "ウィンドウタイトルから読み取り：クリックで変更"
   },
   "personalities": {
     "cheerful": {

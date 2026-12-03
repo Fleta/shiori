@@ -22,7 +22,17 @@
     "Still running in the tray": "Still running in the tray",
     "Right-click its icon to quit": "Right-click its icon to quit",
     "Press {} again to stop.": "Press {} again to stop.",
-    "Idle": "Idle"
+    "Idle": "Idle",
+    "Your text": "Your text",
+    "My text": "My text",
+    "From the window": "From the window",
+    "Ignore these words": "Ignore these words",
+    "Separate them with commas. They're removed from the window title.": "Separate them with commas. They're removed from the window title.",
+    "Read from the window title. Your text shows only when the title says nothing.": "Read from the window title. Your text shows only when the title says nothing.",
+    "Your text is always shown on Discord, whatever the window title says.": "Your text is always shown on Discord, whatever the window title says.",
+    "Nothing is shown under the title on Discord.": "Nothing is shown under the title on Discord.",
+    "Window title: {title}": "Window title: {title}",
+    "Read from the window title — click to change": "Read from the window title — click to change"
   },
   "personalities": {
     "cheerful": {

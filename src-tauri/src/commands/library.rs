@@ -257,7 +257,16 @@ pub fn update_game(
     key: String,
     fields: Map<String, Value>,
 ) -> Result<(), String> {
-    const EDITABLE: [&str; 6] = ["status", "privacy", "site", "title", "launcher", "section"];
+    const EDITABLE: [&str; 8] = [
+        "status",
+        "privacy",
+        "site",
+        "title",
+        "launcher",
+        "section",
+        "section_mode",
+        "title_ignore",
+    ];
 
     for (field, value) in &fields {
         if !EDITABLE.contains(&field.as_str()) {
@@ -268,6 +277,15 @@ pub fn update_game(
         }
         if field == "site" && !(value == "shown" || value == "hidden") {
             return Err(format!("unknown site setting {value}"));
+        }
+        if field == "section_mode" && !["", "auto", "custom", "hidden"].iter().any(|m| value == *m) {
+            return Err(format!("unknown section mode {value}"));
+        }
+        if field == "title_ignore" {
+            let words = value.as_array().ok_or("title_ignore must be a list")?;
+            if words.len() > 20 || words.iter().any(|w| w.as_str().is_none_or(|w| w.chars().count() > 80)) {
+                return Err("too many or too long ignored words".into());
+            }
         }
     }
 

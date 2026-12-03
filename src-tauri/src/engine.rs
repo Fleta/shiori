@@ -17,7 +17,7 @@ use crate::engines::{
 };
 use crate::state::{Cmd, Cover, Shared, Snapshot};
 use crate::steam;
-use crate::title_parser::{parse, user_rules};
+use crate::title_parser::{drop_words, parse, user_rules, TitleInfo};
 use crate::vndb::{best_match, VnResult};
 use crate::vndb_list;
 use crate::winapi::{self, WindowInfo};
@@ -533,11 +533,19 @@ impl Engine {
             }
         }
         other_names.push(steam_name);
-        let mut info = parse(&cleaned, &game_name, &other_names, &rules);
-        let manual_section = text(&entry, "section");
-        if info.section_label.is_empty() && !manual_section.trim().is_empty() {
+        let ignored: Vec<String> = entry
+            .get("title_ignore")
+            .and_then(Value::as_array)
+            .map(|words| words.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .unwrap_or_default();
+        let mut info = parse(&drop_words(&cleaned, &ignored), &game_name, &other_names, &rules);
+        let manual_section = text(&entry, "section").trim().to_string();
+        let mode = text(&entry, "section_mode");
+        if mode == "hidden" || (mode == "custom" && manual_section.is_empty()) {
+            info = TitleInfo::default();
+        } else if !manual_section.is_empty() && (mode == "custom" || info.section_label.is_empty()) {
             info.section_type = "manual".into();
-            info.section_label = manual_section.trim().to_string();
+            info.section_label = manual_section;
         }
         let privacy = Some(text(&entry, "privacy").to_lowercase())
             .filter(|p| !p.is_empty())

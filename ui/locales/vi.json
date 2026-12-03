@@ -22,7 +22,17 @@
     "Still running in the tray": "Vẫn đang chạy ở khay hệ thống",
     "Right-click its icon to quit": "Nhấp chuột phải vào biểu tượng để thoát",
     "Press {} again to stop.": "Nhấn {} lần nữa để dừng.",
-    "Idle": "Đang rảnh"
+    "Idle": "Đang rảnh",
+    "Your text": "Văn bản của bạn",
+    "My text": "Văn bản của tôi",
+    "From the window": "Từ cửa sổ",
+    "Ignore these words": "Bỏ qua các từ này",
+    "Separate them with commas. They're removed from the window title.": "Ngăn cách bằng dấu phẩy. Chúng sẽ bị xoá khỏi tiêu đề cửa sổ.",
+    "Read from the window title. Your text shows only when the title says nothing.": "Đọc từ tiêu đề cửa sổ. Văn bản của bạn chỉ hiện khi tiêu đề không có gì.",
+    "Your text is always shown on Discord, whatever the window title says.": "Văn bản của bạn luôn hiện trên Discord, bất kể tiêu đề cửa sổ.",
+    "Nothing is shown under the title on Discord.": "Không hiện gì dưới tiêu đề trên Discord.",
+    "Window title: {title}": "Tiêu đề cửa sổ: {title}",
+    "Read from the window title — click to change": "Đọc từ tiêu đề cửa sổ: nhấn để đổi"
   },
   "personalities": {
     "cheerful": {

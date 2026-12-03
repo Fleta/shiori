@@ -22,7 +22,17 @@
     "Still running in the tray": "仍在系统托盘中执行",
     "Right-click its icon to quit": "右键点击图示即可结束",
     "Press {} again to stop.": "再按一次 {} 停止。",
-    "Idle": "闲置"
+    "Idle": "闲置",
+    "Your text": "你的文字",
+    "My text": "我的文字",
+    "From the window": "来自窗口",
+    "Ignore these words": "忽略这些词",
+    "Separate them with commas. They're removed from the window title.": "用逗号分隔。它们会从窗口标题中移除。",
+    "Read from the window title. Your text shows only when the title says nothing.": "从窗口标题读取。只有标题里没有内容时才显示你的文字。",
+    "Your text is always shown on Discord, whatever the window title says.": "无论窗口标题是什么，Discord 上都会显示你的文字。",
+    "Nothing is shown under the title on Discord.": "Discord 上标题下方不显示任何内容。",
+    "Window title: {title}": "窗口标题：{title}",
+    "Read from the window title — click to change": "从窗口标题读取：点击更改"
   },
   "personalities": {
     "cheerful": {

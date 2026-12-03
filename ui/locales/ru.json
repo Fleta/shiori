@@ -22,7 +22,17 @@
     "Still running in the tray": "Продолжает работать в трее",
     "Right-click its icon to quit": "Чтобы выйти, нажми правой кнопкой на значок",
     "Press {} again to stop.": "Нажми {} ещё раз, чтобы остановить.",
-    "Idle": "Нет активности"
+    "Idle": "Нет активности",
+    "Your text": "Ваш текст",
+    "My text": "Мой текст",
+    "From the window": "Из окна",
+    "Ignore these words": "Игнорировать слова",
+    "Separate them with commas. They're removed from the window title.": "Разделяйте запятыми. Они удаляются из заголовка окна.",
+    "Read from the window title. Your text shows only when the title says nothing.": "Берётся из заголовка окна. Ваш текст показывается, только если в заголовке ничего нет.",
+    "Your text is always shown on Discord, whatever the window title says.": "Ваш текст всегда показывается в Discord, что бы ни было в заголовке окна.",
+    "Nothing is shown under the title on Discord.": "Под названием в Discord ничего не показывается.",
+    "Window title: {title}": "Заголовок окна: {title}",
+    "Read from the window title — click to change": "Взято из заголовка окна: нажмите, чтобы изменить"
   },
   "personalities": {
     "cheerful": {

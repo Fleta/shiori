@@ -212,6 +212,16 @@ fn squash(text: &str) -> String {
         .to_string()
 }
 
+pub fn drop_words(title: &str, words: &[String]) -> String {
+    let mut out = title.to_string();
+    for word in words.iter().map(|w| w.trim()).filter(|w| !w.is_empty()) {
+        if let Ok(re) = Regex::new(&format!("(?i){}", regex_escape(word))) {
+            out = re.replace_all(&out, " ").into_owned();
+        }
+    }
+    squash(&out)
+}
+
 pub fn parse(title: &str, game_name: &str, other_names: &[String], user: &[Rule]) -> TitleInfo {
     let names: Vec<&str> = [game_name]
         .into_iter()
@@ -336,6 +346,16 @@ fn kanji_to_int(s: &str) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ignored_words_leave_the_title() {
+        let words = vec!["10th anniversary edition".to_string(), "TOP!".to_string(), " ".to_string()];
+        assert_eq!(
+            drop_words("Sakura no Uta - Hearts - Graphic 10th Anniversary Edition TOP!", &words),
+            "Sakura no Uta - Hearts - Graphic"
+        );
+        assert_eq!(drop_words("Game", &[]), "Game");
+    }
 
     #[test]
     fn sections_match_python() {

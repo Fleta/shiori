@@ -22,7 +22,17 @@
     "Still running in the tray": "Sigue abierto en la bandeja",
     "Right-click its icon to quit": "Clic derecho en su icono para salir",
     "Press {} again to stop.": "Pulsa {} otra vez para parar.",
-    "Idle": "Inactivo"
+    "Idle": "Inactivo",
+    "Your text": "Tu texto",
+    "My text": "Mi texto",
+    "From the window": "De la ventana",
+    "Ignore these words": "Ignorar estas palabras",
+    "Separate them with commas. They're removed from the window title.": "Sepáralas con comas. Se quitan del título de la ventana.",
+    "Read from the window title. Your text shows only when the title says nothing.": "Se lee del título de la ventana. Tu texto solo aparece si el título no dice nada.",
+    "Your text is always shown on Discord, whatever the window title says.": "Tu texto siempre aparece en Discord, diga lo que diga el título de la ventana.",
+    "Nothing is shown under the title on Discord.": "No se muestra nada debajo del título en Discord.",
+    "Window title: {title}": "Título de la ventana: {title}",
+    "Read from the window title — click to change": "Leído del título de la ventana: haz clic para cambiarlo"
   },
   "personalities": {
     "cheerful": {
