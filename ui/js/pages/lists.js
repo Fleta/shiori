@@ -94,17 +94,31 @@ function artwork(list, coverKey) {
   return el("div", { class: `list-art mosaic n${shown.length}` }, ...shown.map((game) => coverBox(game)));
 }
 
-function card({ name, description, list, cover, shared, onOpen }) {
+function strip(list, coverKey, size) {
+  const chosen = coverKey ? games.find((game) => game.key === coverKey) : null;
+  const seen = new Set();
+  const shown = [chosen, ...list]
+    .filter(Boolean)
+    .filter((game) => {
+      const id = game.vndb_id || game.key;
+      return !seen.has(id) && seen.add(id);
+    })
+    .slice(0, size);
+  const slots = shown.length ? shown.map((game) => coverBox(game)) : [el("div", { class: "cover list-slot" })];
+  return el("div", { class: `list-strip n${shown.length || 1}` }, ...slots);
+}
+
+function card({ name, description, list, cover, shared, onOpen, compact = false }) {
   const node = el(
     "div",
-    { class: "list-card", role: "button", tabindex: "0" },
-    artwork(list, cover),
+    { class: `list-card${compact ? " compact" : ""}`, role: "button", tabindex: "0" },
+    strip(list, cover, compact ? 3 : 5),
     el(
       "div",
       { class: "list-card-body" },
       el("div", { class: "list-card-name" }, el("b", {}, name), shared ? el("span", { class: "list-public" }, "Public") : null),
       el("span", { class: "muted small-text" }, countText(list.length)),
-      description ? el("p", { class: "list-card-desc muted small-text" }, description) : null,
+      description && !compact ? el("p", { class: "list-card-desc muted small-text" }, description) : null,
     ),
   );
   node.onclick = onOpen;
@@ -188,7 +202,7 @@ function renderOverview() {
       }),
     ),
     (() => {
-      const add = el("button", { class: "list-card list-new" }, el("span", {}, "+"), el("b", {}, "New list"));
+      const add = el("button", { class: "list-new" }, el("span", {}, "+"), el("b", {}, "New list"));
       add.onclick = () => createList();
       return add;
     })(),
@@ -213,7 +227,7 @@ function renderOverview() {
 
   part("auto").replaceChildren(
     ...AUTO.map(([status, name]) =>
-      card({ name: t(name), list: statusMembers(status), onOpen: () => openList({ status }) }),
+      card({ name: t(name), list: statusMembers(status), onOpen: () => openList({ status }), compact: true }),
     ),
   );
 }

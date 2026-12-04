@@ -1,7 +1,7 @@
 import { el } from "../dom.js";
 import { store } from "../store.js";
 import { pickFolder } from "../tauri.js";
-import { call, nameMatches, openDialog } from "../ui.js";
+import { call, nameMatches, openDialog, setCover } from "../ui.js";
 import { t } from "../i18n.js";
 
 export const collectionList = () =>
@@ -61,7 +61,9 @@ export async function pickGames(collection, games) {
             else chosen.delete(game.key);
             count.textContent = t("{n} selected", { n: chosen.size });
           };
-          return el("label", { class: "coll-pick-row" }, box, el("span", {}, game.name));
+          const art = el("div", { class: "cover coll-pick-cover" });
+          setCover(art, { path: game.cover || "", nsfw: game.nsfw, label: game.name });
+          return el("label", { class: "coll-pick-row" }, box, art, el("span", {}, game.name));
         }),
     );
   };

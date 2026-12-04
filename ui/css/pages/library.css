@@ -448,6 +448,13 @@
   background: var(--surface-alt);
 }
 
+.coll-pick-cover {
+  width: 30px;
+  height: 42px;
+  border-radius: 4px;
+  font-size: 9px;
+}
+
 .coll-name {
   width: 100%;
 }
