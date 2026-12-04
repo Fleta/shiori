@@ -8,6 +8,9 @@ use windows::Win32::Graphics::Gdi::{
     DIB_RGB_COLORS, HBITMAP, HDC, SRCCOPY,
 };
 use windows::Win32::Storage::Xps::{PrintWindow, PRINT_WINDOW_FLAGS};
+use windows::Win32::UI::HiDpi::{
+    GetWindowDpiAwarenessContext, SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT,
+};
 use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, GetWindowRect, IsIconic, IsWindow};
 
 const PW_RENDERFULLCONTENT: u32 = 0x2;
@@ -65,7 +68,7 @@ pub fn capture_window(handle: isize) -> Result<RgbImage, String> {
         return Err("The game's window has no visible content.".into());
     }
 
-    if let Some(img) = print_window(handle, client) {
+    if let Some(img) = print_window(handle) {
         if !is_all_black(&img) {
             return Ok(img);
         }
@@ -78,7 +81,30 @@ fn is_all_black(img: &RgbImage) -> bool {
     img.pixels().all(|p| p.0 == [0, 0, 0])
 }
 
-fn print_window(handle: isize, client: ScreenRect) -> Option<RgbImage> {
+struct DpiScope(DPI_AWARENESS_CONTEXT);
+
+impl DpiScope {
+    fn like_window(handle: isize) -> Self {
+        unsafe {
+            let context = GetWindowDpiAwarenessContext(hwnd(handle));
+            DpiScope(SetThreadDpiAwarenessContext(context))
+        }
+    }
+}
+
+impl Drop for DpiScope {
+    fn drop(&mut self) {
+        if !self.0.is_invalid() {
+            unsafe {
+                SetThreadDpiAwarenessContext(self.0);
+            }
+        }
+    }
+}
+
+fn print_window(handle: isize) -> Option<RgbImage> {
+    let _scope = DpiScope::like_window(handle);
+    let client = client_rect_on_screen(handle);
     let mut win = RECT::default();
     unsafe { GetWindowRect(hwnd(handle), &mut win).ok()? };
 
