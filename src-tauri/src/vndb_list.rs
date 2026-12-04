@@ -50,8 +50,8 @@ pub fn sync_status(
             .get_or_insert_with(HashSet::new)
             .remove(&vn_id);
 
-        let now = match result {
-            Ok(now) => now,
+        let (now, theirs) = match result {
+            Ok(found) => found,
             Err(e) => {
                 shared.vndb_message(false, format!("VNDB list sync failed: {e}"));
                 return;
@@ -62,6 +62,15 @@ pub fn sync_status(
         fields.insert("vndb_synced".into(), json!(vn_id));
         if now != status {
             fields.insert("status".into(), json!(now));
+            let entry = shared.config.lock().unwrap().game(&key);
+            if now == "finished" {
+                let at = theirs.finished.as_deref().map(finished_at).unwrap_or(0);
+                fields.insert("finished_at".into(), json!(if num(&entry, "finished_at") > 0 { num(&entry, "finished_at") } else { at }));
+            }
+            let started = theirs.started.as_deref().map(finished_at).unwrap_or(0);
+            if started > 0 && num(&entry, "started_at") == 0 {
+                fields.insert("started_at".into(), json!(started));
+            }
         }
         shared.config.lock().unwrap().set_game(&key, fields);
 

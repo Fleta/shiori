@@ -878,8 +878,10 @@ pub fn push_list_status(
     status: &str,
     keep_existing: bool,
     dates: &ListDates,
-) -> Result<String, String> {
+) -> Result<(String, ListDates), String> {
     let entry = vndb.list_entry(token, id)?.unwrap_or(Value::Null);
+    let day = |field: &str| entry[field].as_str().filter(|d| !d.is_empty()).map(str::to_string);
+    let theirs = ListDates { started: day("started"), finished: day("finished") };
     let label_ids: Vec<i64> = entry["labels"]
         .as_array()
         .into_iter()
@@ -894,13 +896,13 @@ pub fn push_list_status(
         .unwrap_or_default();
 
     if current == status || (!current.is_empty() && keep_existing) {
-        return Ok(current);
+        return Ok((current, theirs));
     }
 
     let all_labels: Vec<i64> = LIST_LABELS.iter().map(|(_, label)| *label).collect();
     if status.is_empty() {
         vndb.update_list_entry(token, id, &json!({"labels_unset": all_labels}))?;
-        return Ok(String::new());
+        return Ok((String::new(), theirs));
     }
 
     let Some((_, label)) = LIST_LABELS.iter().find(|(name, _)| *name == status) else {
@@ -919,7 +921,7 @@ pub fn push_list_status(
     }
 
     vndb.update_list_entry(token, id, &changes)?;
-    Ok(status.to_string())
+    Ok((status.to_string(), theirs))
 }
 
 pub fn similarity(a: &str, b: &str) -> f64 {

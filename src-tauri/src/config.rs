@@ -662,6 +662,7 @@ impl Config {
         }
         if fields.get("status").and_then(Value::as_str) == Some("finished")
             && entry.get("status").and_then(Value::as_str) != Some("finished")
+            && !fields.contains_key("finished_at")
         {
             entry.insert("finished_at".into(), json!(now()));
         }
