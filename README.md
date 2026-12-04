@@ -133,6 +133,26 @@ More in [Run from source](https://shioridocs.vercel.app/from-source/).
 
 </details>
 
+## Translations
+
+Shiori speaks 11 languages, thanks to:
+
+| Language | Translated by |
+|---|---|
+| <img src="ui/assets/flags/GB.png" width="20" alt=""> **English** | [lennmoe](https://github.com/lennmoe) |
+| <img src="ui/assets/flags/FR.png" width="20" alt=""> **Français** French | [lennmoe](https://github.com/lennmoe) |
+| <img src="ui/assets/flags/JP.png" width="20" alt=""> **日本語** Japanese | Needs improvement |
+| <img src="ui/assets/flags/BR.png" width="20" alt=""> **Português** Portuguese | Needs improvement |
+| <img src="ui/assets/flags/RU.png" width="20" alt=""> **Русский** Russian | Needs improvement |
+| <img src="ui/assets/flags/ES.png" width="20" alt=""> **Español** Spanish | [Mayzkl](https://github.com/Mayzkl) |
+| <img src="ui/assets/flags/VN.png" width="20" alt=""> **Tiếng Việt** Vietnamese | [kinne-luu](https://github.com/kinne-luu) |
+| <img src="ui/assets/flags/KR.png" width="20" alt=""> **한국어** Korean | [Fleta](https://github.com/Fleta) |
+| <img src="ui/assets/flags/TW.png" width="20" alt=""> **繁體中文** Traditional Chinese | [peter910820](https://github.com/peter910820) |
+| <img src="ui/assets/flags/HK.png" width="20" alt=""> **繁體中文（香港）** Traditional Chinese (Hong Kong) | [PoloTheFirst](https://github.com/PoloTheFirst) |
+| <img src="ui/assets/flags/CN.png" width="20" alt=""> **简体中文** Simplified Chinese | [PoloTheFirst](https://github.com/PoloTheFirst) |
+
+Want to add or fix a language? Edit the file in [`ui/locales`](ui/locales) and open a pull request.
+
 ## Credits
 
 - Data from [VNDB](https://vndb.org)
