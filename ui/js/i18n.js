@@ -39,6 +39,7 @@ export function translateError(text) {
     [/^couldn't read VNDB releases: ([\s\S]+)$/, "couldn't read VNDB releases: {error}", "error"],
     [/^VNDB returned an invalid release date for (.+)\.$/, "VNDB returned an invalid release date for {id}.", "id"],
     [/^Couldn't find release (.+) on VNDB\.$/, "Couldn't find release {id} on VNDB.", "id"],
+    [/^Some screenshots couldn't be moved: ([\s\S]+)$/, "Some screenshots couldn't be moved: {error}", "error"],
   ];
   for (const [pattern, key, variable] of patterns) {
     const match = text.match(pattern);
