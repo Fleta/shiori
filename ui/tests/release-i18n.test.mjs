@@ -65,3 +65,17 @@ test("release errors are translated in every language without losing details", a
     }
   }
 });
+
+test("screenshot errors are translated in every language", async () => {
+  const { box, loadLanguage, call } = await setup();
+  const key = "Some screenshots couldn't be moved: {error}";
+  const detail = "Access is denied. (os error 5)";
+  const message = key.replace("{error}", detail);
+  for (const code of codes) {
+    await loadLanguage(code);
+    await rejects(call("test", { error: message }), (error) => error === message);
+    ok(Object.hasOwn(locales[code], key), `${code}: missing ${key}`);
+    equal(box.textContent, locales[code][key].replace("{error}", () => detail), `${code}: ${message}`);
+    ok(Object.hasOwn(locales[code], "Windows refused the capture."), `${code}: missing the capture error`);
+  }
+});
