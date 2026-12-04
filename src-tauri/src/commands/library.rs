@@ -105,7 +105,8 @@ pub fn get_library(shared: SharedState) -> Vec<Value> {
 
             json!({
                 "key": key,
-                "name": screenshots::display_name(&key, &entry),
+                "name": screenshots::display_name(&key, &entry, cfg.titles()),
+                "other_names": screenshots::other_names(&key, &entry, cfg.titles()),
                 "status": text(&entry, "status"),
                 "playtime": entry.get("playtime_seconds").and_then(Value::as_i64).unwrap_or(0),
                 "daily": entry.get("daily").cloned().unwrap_or(json!({})),
@@ -124,6 +125,81 @@ pub fn get_library(shared: SharedState) -> Vec<Value> {
             })
         })
         .collect()
+}
+
+fn original_title_update(entry: &Entry, vn_id: &str, title: &str, original: &str) -> Option<Entry> {
+    if crate::config::vn_id(entry) != vn_id || !crate::config::original_title_pending(entry) {
+        return None;
+    }
+    let shows_vn = !text(entry, "vndb_id").is_empty() || text(entry, "name") == title;
+    Some(Map::from_iter([
+        ("original_title".into(), json!(if shows_vn { original.trim() } else { "" })),
+        ("original_title_vn".into(), json!(vn_id)),
+    ]))
+}
+
+#[tauri::command]
+pub async fn fill_original_titles(shared: SharedState<'_>, offline: bool) -> Result<usize, String> {
+    let shared = Arc::clone(&shared);
+    blocking(move || {
+        let pending: Vec<(String, String)> = {
+            let cfg = shared.config.lock().unwrap();
+            if !cfg.titles().original {
+                return Ok(0);
+            }
+            cfg.all_games()
+                .iter()
+                .filter(|(_, entry)| crate::config::original_title_pending(entry))
+                .map(|(key, entry)| (key.clone(), crate::config::vn_id(entry).to_string()))
+                .collect()
+        };
+        let mut found = std::collections::HashMap::new();
+        let mut missing = Vec::new();
+        for (_, id) in &pending {
+            if found.contains_key(id) || missing.contains(id) {
+                continue;
+            }
+            match shared.vndb.cached_titles(id) {
+                Some(titles) => {
+                    found.insert(id.clone(), titles);
+                }
+                None => missing.push(id.clone()),
+            }
+        }
+        let mut failed = None;
+        if !missing.is_empty() && !offline {
+            match shared.vndb.titles(&missing) {
+                Ok(mut titles) => {
+                    for id in missing {
+                        let known = titles.remove(&id).unwrap_or_default();
+                        found.insert(id, known);
+                    }
+                }
+                Err(error) => failed = Some(error),
+            }
+        }
+        let mut updated = 0;
+        {
+            let mut cfg = shared.config.lock().unwrap();
+            for (key, id) in &pending {
+                let Some((title, original)) = found.get(id) else { continue };
+                let Some(fields) = cfg.all_games().get(key).and_then(|entry| original_title_update(entry, id, title, original)) else {
+                    continue;
+                };
+                cfg.set_game(key, fields);
+                updated += 1;
+            }
+        }
+        if updated > 0 {
+            shared.send(Cmd::Reload);
+            shared.emit("library-changed", json!({}));
+        }
+        match failed {
+            Some(error) => Err(error),
+            None => Ok(updated),
+        }
+    })
+    .await
 }
 
 #[tauri::command]
@@ -222,7 +298,7 @@ pub fn get_game(shared: SharedState, key: String) -> Value {
             let other_entry = cfg.game(&other);
             json!({
                 "key": other,
-                "name": screenshots::display_name(&other, &other_entry),
+                "name": screenshots::display_name(&other, &other_entry, cfg.titles()),
                 "playtime": other_entry.get("playtime_seconds").and_then(Value::as_i64).unwrap_or(0),
                 "vndb_id": text(&other_entry, "vndb_id"),
                 "vndb_release_id": text(&other_entry, "vndb_release_id"),
@@ -232,7 +308,7 @@ pub fn get_game(shared: SharedState, key: String) -> Value {
 
     json!({
         "key": key,
-        "name": screenshots::display_name(&key, &entry),
+        "name": screenshots::display_name(&key, &entry, cfg.titles()),
         "entry": entry,
         "cover": cover_of(&cfg, &entry),
         "shots": shots.iter().take(5).map(|p| p.to_string_lossy().to_string()).collect::<Vec<_>>(),
@@ -517,8 +593,11 @@ pub fn set_tool_path(shared: SharedState, launcher: String, path: String) -> Res
 
 #[tauri::command(async)]
 pub fn create_shortcut(shared: SharedState, key: String) -> Result<String, LaunchError> {
-    let entry = shared.config.lock().unwrap().game(&key);
-    let name = screenshots::display_name(&key, &entry);
+    let (entry, titles) = {
+        let cfg = shared.config.lock().unwrap();
+        (cfg.game(&key), cfg.titles())
+    };
+    let name = screenshots::display_name(&key, &entry, titles);
     let app_exe = std::env::current_exe().map_err(|e| LaunchError::Failed(e.to_string()))?;
     let game_exe = PathBuf::from(launcher::launch_exe(&entry));
     if !game_exe.is_file() {
@@ -683,5 +762,35 @@ mod release_date_tests {
         assert_eq!(entry["vndb_release_released"], "");
         assert!(!release_date_pending(&entry));
         assert_eq!(library_release_date(&entry, "v1"), "2010-01-01");
+    }
+}
+
+#[cfg(test)]
+mod original_title_tests {
+    use super::*;
+
+    fn entry(fields: &[(&str, &str)]) -> Entry {
+        fields.iter().map(|(field, value)| (field.to_string(), json!(value))).collect()
+    }
+
+    #[test]
+    fn original_titles_fill_only_for_the_vn_whose_title_is_shown() {
+        let picked = entry(&[("vndb_id", "v1"), ("title", "Older romanization")]);
+        let fields = original_title_update(&picked, "v1", "Title", " 原題 ").unwrap();
+        assert_eq!(fields["original_title"], "原題");
+        assert_eq!(fields["original_title_vn"], "v1");
+        assert!(original_title_update(&picked, "v2", "Title", "原題").is_none());
+
+        let mut filled = picked.clone();
+        filled.extend(fields);
+        assert!(original_title_update(&filled, "v1", "Title", "原題").is_none());
+
+        let matched = entry(&[("matched_vndb_id", "v1"), ("name", "Title")]);
+        assert_eq!(original_title_update(&matched, "v1", "Title", "原題").unwrap()["original_title"], "原題");
+
+        let guessed = entry(&[("matched_vndb_id", "v1"), ("name", "Window title")]);
+        let fields = original_title_update(&guessed, "v1", "Title", "原題").unwrap();
+        assert_eq!(fields["original_title"], "");
+        assert_eq!(fields["original_title_vn"], "v1");
     }
 }

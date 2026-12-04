@@ -9,7 +9,7 @@ use serde_json::{json, Map, Value};
 use tauri::Manager;
 
 use crate::capture;
-use crate::config::Config;
+use crate::config::{Config, Titles};
 use crate::mascot;
 use crate::shell;
 use crate::sound;
@@ -232,10 +232,11 @@ pub struct GameShots {
 }
 
 pub fn games_with_shots(cfg: &mut Config) -> Vec<GameShots> {
+    let titles = cfg.titles();
     let games: Vec<(String, String)> = cfg
         .all_games()
         .iter()
-        .map(|(key, e)| (key.clone(), display_name(key, e)))
+        .map(|(key, e)| (key.clone(), display_name(key, e, titles)))
         .collect();
 
     let mut out = Vec::new();
@@ -262,14 +263,29 @@ pub fn games_with_shots(cfg: &mut Config) -> Vec<GameShots> {
     out
 }
 
-pub fn display_name(key: &str, entry: &Map<String, Value>) -> String {
-    if let Some(title) = crate::config::selected_release_title(entry) {
+pub fn display_name(key: &str, entry: &Map<String, Value>, titles: Titles) -> String {
+    if let Some(title) = crate::config::shown_original_title(entry, titles) {
+        return title.to_string();
+    }
+    if let Some(title) = crate::config::shown_release_title(entry, titles.release) {
         return title.to_string();
     }
     [text(entry, "title"), text(entry, "name")]
         .into_iter()
         .find(|t| !t.is_empty())
         .unwrap_or_else(|| key.to_string())
+}
+
+pub fn other_names(key: &str, entry: &Map<String, Value>, titles: Titles) -> Vec<String> {
+    let shown = display_name(key, entry, titles);
+    let mut names = vec![
+        display_name(key, entry, Titles { original: false, ..titles }),
+        display_name(key, entry, Titles::default()),
+        crate::config::original_title(entry).unwrap_or("").to_string(),
+    ];
+    names.retain(|name| !name.is_empty() && *name != shown);
+    names.dedup();
+    names
 }
 
 pub fn save(img: &RgbImage, folder: &Path, game: &str, section: &str) -> Result<PathBuf, String> {
@@ -446,15 +462,50 @@ mod tests {
             ("vndb_release_id".into(), json!("r1")),
             ("vndb_release_title".into(), json!("Release title")),
         ]);
-        assert_eq!(display_name("game", &entry), "Release title");
+        let release = Titles { release: true, original: false };
+        let vn = Titles::default();
+        assert_eq!(display_name("game", &entry, release), "Release title");
+        assert_eq!(display_name("game", &entry, vn), "VN title");
         entry.insert("vndb_release_id".into(), json!(""));
-        assert_eq!(display_name("game", &entry), "VN title");
+        assert_eq!(display_name("game", &entry, release), "VN title");
         entry.insert("vndb_release_id".into(), json!("r1"));
         entry.insert("vndb_release_title".into(), json!("  "));
-        assert_eq!(display_name("game", &entry), "VN title");
+        assert_eq!(display_name("game", &entry, release), "VN title");
         entry.remove("title");
         entry.insert("name".into(), json!("Detected name"));
-        assert_eq!(display_name("game", &entry), "Detected name");
+        assert_eq!(display_name("game", &entry, release), "Detected name");
+        assert_eq!(display_name("game", &entry, vn), "Detected name");
+    }
+
+    #[test]
+    fn display_name_uses_the_original_title_when_asked_and_known() {
+        let romanized = Titles::default();
+        let original = Titles { release: false, original: true };
+        let both = Titles { release: true, original: true };
+        let mut entry = Map::from_iter([
+            ("vndb_id".into(), json!("v1")),
+            ("title".into(), json!("VN title")),
+        ]);
+        assert_eq!(display_name("game", &entry, original), "VN title");
+        assert!(other_names("game", &entry, original).is_empty());
+
+        entry.insert("original_title".into(), json!("原題"));
+        entry.insert("original_title_vn".into(), json!("v1"));
+        assert_eq!(display_name("game", &entry, original), "原題");
+        assert_eq!(display_name("game", &entry, romanized), "VN title");
+        assert_eq!(other_names("game", &entry, original), ["VN title"]);
+        assert_eq!(other_names("game", &entry, romanized), ["原題"]);
+
+        entry.insert("vndb_release_id".into(), json!("r1"));
+        entry.insert("vndb_release_title".into(), json!("Release title"));
+        assert_eq!(display_name("game", &entry, original), "原題");
+        assert_eq!(display_name("game", &entry, both), "Release title");
+        entry.insert("vndb_release_alttitle".into(), json!("リリース名"));
+        assert_eq!(display_name("game", &entry, both), "リリース名");
+        assert_eq!(other_names("game", &entry, both), ["Release title", "VN title", "原題"]);
+
+        entry.insert("vndb_id".into(), json!("v2"));
+        assert_eq!(display_name("game", &entry, original), "VN title");
     }
 
     #[test]

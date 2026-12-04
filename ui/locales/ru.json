@@ -1365,6 +1365,10 @@
     "That collection doesn't exist anymore.": "Этой коллекции больше нет.",
     "Go back": "Назад",
     "{date} {year}": "{date} {year}",
-    "{weekday} {date}": "{weekday} {date}"
+    "{weekday} {date}": "{weekday} {date}",
+    "Show release names": "Показывать названия изданий",
+    "Off: a VN keeps its own title after you pick a release. On: it shows the release's name, here and on Discord.": "Выкл.: после выбора издания остаётся название VN. Вкл.: показывается название издания — здесь и в Discord.",
+    "Title in the app": "Название в приложении",
+    "The original title comes from VNDB. VNs without one keep the romanized title. Discord has its own setting.": "Оригинальное название берётся из VNDB. Если его нет, остаётся название латиницей. У Discord своя настройка."
   }
 }

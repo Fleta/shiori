@@ -14,7 +14,7 @@ pub fn list_screenshots(shared: SharedState, key: Option<String>) -> Value {
     let extra_name = key
         .as_ref()
         .filter(|k| !games.iter().any(|g| &g.key == *k))
-        .map(|k| screenshots::display_name(k, &cfg.game(k)));
+        .map(|k| screenshots::display_name(k, &cfg.game(k), cfg.titles()));
 
     json!({
         "games": games,

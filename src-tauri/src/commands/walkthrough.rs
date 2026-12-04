@@ -106,7 +106,7 @@ pub async fn walkthrough_current(shared: SharedState<'_>) -> Result<Value, Strin
         }
         let saved = walkthrough::get(&shared, &snap.key, false).unwrap_or(None);
         let mut out = view(&snap.key, saved);
-        out["name"] = json!(snap.game_name);
+        out["name"] = json!(snap.shown_name);
         Ok(out)
     })
     .await

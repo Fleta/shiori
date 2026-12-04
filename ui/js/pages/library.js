@@ -11,7 +11,7 @@ import {
 } from "../format.js";
 import { register, show } from "../router.js";
 import { store, subscribe } from "../store.js";
-import { call, confirmButton, segmented, setCover, toast } from "../ui.js";
+import { call, confirmButton, nameMatches, segmented, setCover, toast } from "../ui.js";
 import { playGame } from "../components/play.js";
 import { drawHeatmap } from "../components/heatmap.js";
 import { chooseFolder, collectionById, collectionList, newCollection, askName, pickGames } from "../components/collections.js";
@@ -331,7 +331,7 @@ function render() {
   const filter = part("filter").value.trim().toLowerCase();
   const status = part("status").value;
   const shown = pool
-    .filter((game) => !filter || game.name.toLowerCase().includes(filter))
+    .filter((game) => !filter || nameMatches(game, filter))
     .filter((game) => !status || game.status === status)
     .sort(SORTERS[sort]);
   if (reverse) {

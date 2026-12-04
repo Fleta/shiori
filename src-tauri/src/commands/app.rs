@@ -229,7 +229,7 @@ pub fn set_background(shared: SharedState, path: Option<String>) -> Result<(), S
 }
 
 fn last_read(shared: &Shared) -> Option<crate::state::Snapshot> {
-    let (key, entry, cover, playtime) = {
+    let (key, entry, cover, playtime, release_titles) = {
         let cfg = shared.config.lock().unwrap();
         let last = |e: &Map<String, Value>| e.get("last_played").and_then(Value::as_i64).unwrap_or(0);
         let (key, entry) = super::library::visible_games(&cfg)
@@ -238,7 +238,7 @@ fn last_read(shared: &Shared) -> Option<crate::state::Snapshot> {
             .max_by_key(|(_, e)| last(e))?;
         let cover = cfg.cached_cover(&entry).map(|p| p.to_string_lossy().to_string());
         let playtime = cfg.playtime(&key);
-        (key, entry, cover, playtime)
+        (key, entry, cover, playtime, cfg.release_titles())
     };
     let text = |f: &str| entry.get(f).and_then(Value::as_str).unwrap_or("").to_string();
     let vn = [text("vndb_id"), text("matched_vndb_id")]
@@ -251,7 +251,7 @@ fn last_read(shared: &Shared) -> Option<crate::state::Snapshot> {
 
     Some(crate::state::Snapshot {
         detected: true,
-        game_name: screenshots::display_name(&key, &entry),
+        game_name: screenshots::display_name(&key, &entry, crate::config::Titles { release: release_titles, original: false }),
         key,
         section_label: section,
         vn,
@@ -280,7 +280,7 @@ fn preview(shared: &Shared, custom: &Value) -> Value {
         let cfg = shared.config.lock().unwrap();
         let language = presence::language(&cfg);
         match &snap {
-            Some(snap) => presence::vars(snap, &cfg.game(&snap.key), &cfg.str("title_language"), language),
+            Some(snap) => presence::vars(snap, &cfg.game(&snap.key), &cfg.str("title_language"), language, cfg.release_titles()),
             None => presence::sample_vars(language),
         }
     };

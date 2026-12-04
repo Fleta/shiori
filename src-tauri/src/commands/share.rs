@@ -8,7 +8,7 @@ use serde_json::{json, Map, Value};
 
 use super::library::visible_games;
 use super::{blocking, SharedState};
-use crate::config::Entry;
+use crate::config::{Entry, Titles};
 use crate::state::Shared;
 use crate::{clipboard, images, screenshots};
 
@@ -23,7 +23,7 @@ pub fn share_games(shared: SharedState) -> Vec<Value> {
         .map(|(key, entry)| {
             json!({
                 "key": key,
-                "name": screenshots::display_name(&key, &entry),
+                "name": screenshots::display_name(&key, &entry, cfg.titles()),
                 "daily": entry.get("daily").cloned().unwrap_or(json!({})),
                 "status": entry.get("status").cloned().unwrap_or(json!("")),
                 "finished_at": entry.get("finished_at").cloned().unwrap_or(Value::Null),
@@ -149,6 +149,7 @@ pub fn build_recap(
     shot_times: &[u64],
     lang: &str,
     nsfw: bool,
+    titles: Titles,
 ) -> Value {
     let prefix = format!("{year}-");
     let mut months = [0i64; 12];
@@ -191,7 +192,7 @@ pub fn build_recap(
         if seconds < 60 {
             continue;
         }
-        let title: String = screenshots::display_name(key, entry).chars().take(60).collect();
+        let title: String = screenshots::display_name(key, entry, titles).chars().take(60).collect();
         let mut vn = json!({ "t": title, "s": seconds });
         if let Some(id) = ["vndb_id", "matched_vndb_id"]
             .iter()
@@ -275,7 +276,7 @@ fn recap_of(shared: &Shared, year: i32) -> Value {
         .flat_map(|game| game.times)
         .collect();
     let lang = crate::lang::resolve(&cfg.str("language"));
-    build_recap(year, &games, &shots, lang, cfg.bool("allow_nsfw_covers"))
+    build_recap(year, &games, &shots, lang, cfg.bool("allow_nsfw_covers"), cfg.titles())
 }
 
 #[tauri::command(async)]
@@ -423,7 +424,7 @@ mod tests {
             ("c.exe".to_string(), game(json!({ "name": "Old", "daily": { "2025-01-01": 9000 } }))),
         ];
 
-        let recap = build_recap(2026, &games, &[], "fr", false);
+        let recap = build_recap(2026, &games, &[], "fr", false, Titles::default());
 
         assert_eq!(recap["t"], 13200);
         assert_eq!(recap["n"], 2);

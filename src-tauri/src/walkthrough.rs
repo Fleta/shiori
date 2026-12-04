@@ -665,7 +665,7 @@ fn names_for(shared: &Shared, key: &str) -> Vec<String> {
         names.extend(vn.other_titles);
     }
     names.push(text("title"));
-    names.push(crate::screenshots::display_name(key, &entry));
+    names.push(crate::screenshots::display_name(key, &entry, crate::config::Titles { release: true, original: false }));
     names.retain(|n| !n.trim().is_empty());
     names.dedup();
     names

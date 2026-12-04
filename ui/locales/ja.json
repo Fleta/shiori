@@ -1365,6 +1365,10 @@
     "That collection doesn't exist anymore.": "このコレクションはもう存在しません。",
     "Go back": "戻る",
     "{date} {year}": "{year}年{date}",
-    "{weekday} {date}": "{date}（{weekday}）"
+    "{weekday} {date}": "{date}（{weekday}）",
+    "Show release names": "リリース名を表示",
+    "Off: a VN keeps its own title after you pick a release. On: it shows the release's name, here and on Discord.": "オフ：リリースを選んでもVNのタイトルのままです。オン：ここでもDiscordでもリリース名を表示します。",
+    "Title in the app": "アプリに表示するタイトル",
+    "The original title comes from VNDB. VNs without one keep the romanized title. Discord has its own setting.": "原題はVNDBから取得します。ない場合はローマ字のタイトルのままです。Discordには別の設定があります。"
   }
 }

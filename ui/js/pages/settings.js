@@ -386,6 +386,14 @@ function coversSection() {
   );
   medium.value = defaultReleaseMedium(store.settings.vndb_release_medium);
   medium.onchange = () => save({ vndb_release_medium: medium.value });
+  const appTitle = el(
+    "select",
+    { "aria-label": "Title in the app" },
+    el("option", { value: "romanized" }, "Romanized"),
+    el("option", { value: "original" }, "Original"),
+  );
+  appTitle.value = store.settings.app_title_language === "original" ? "original" : "romanized";
+  appTitle.onchange = () => save({ app_title_language: appTitle.value });
   return [
     section("Covers & matching"),
     setting(
@@ -400,6 +408,13 @@ function coversSection() {
     ),
     el("div", { class: "field" }, el("span", {}, "Default release medium"), medium),
     hint("The initial medium filter when choosing a VNDB release."),
+    setting(
+      "release_titles",
+      "Show release names",
+      "Off: a VN keeps its own title after you pick a release. On: it shows the release's name, here and on Discord.",
+    ),
+    el("div", { class: "field" }, el("span", {}, "Title in the app"), appTitle),
+    hint("The original title comes from VNDB. VNs without one keep the romanized title. Discord has its own setting."),
   ];
 }
 

@@ -6,6 +6,7 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
 use crate::backup;
+use crate::config::Titles;
 use crate::state::Shared;
 
 const SITE: &str = "https://shiori.maia.moe";
@@ -424,8 +425,8 @@ fn average_seconds(shared: &Shared, entry: &Map<String, Value>) -> i64 {
         .map_or(0, |minutes| minutes * 60)
 }
 
-fn vn_card(shared: &Shared, key: &str, entry: &Map<String, Value>, fetch: Option<bool>) -> Map<String, Value> {
-    let title: String = crate::screenshots::display_name(key, entry).chars().take(80).collect();
+fn vn_card(shared: &Shared, key: &str, entry: &Map<String, Value>, fetch: Option<bool>, titles: Titles) -> Map<String, Value> {
+    let title: String = crate::screenshots::display_name(key, entry, titles).chars().take(80).collect();
     let mut card = Map::from_iter([("k".to_string(), json!(short_key(key))), ("t".to_string(), json!(title))]);
     if let Some(id) = vndb_id(entry) {
         card.insert("id".into(), json!(id));
@@ -447,6 +448,7 @@ fn payload(shared: &Shared, fetch: Option<bool>) -> Value {
     let cfg = shared.config.lock().unwrap();
     let games = crate::commands::library::visible_games(&cfg);
     let hide_vns = cfg.bool(HIDE_VNS);
+    let titles = cfg.titles();
     let collections = crate::screenshots::collection_list(&cfg);
     drop(cfg);
     let mut vns = Vec::new();
@@ -462,7 +464,7 @@ fn payload(shared: &Shared, fetch: Option<bool>) -> Value {
         if (seconds < 60 && status.is_empty()) || vndb_id(entry).is_none() {
             continue;
         }
-        let mut card = vn_card(shared, key, entry, fetch);
+        let mut card = vn_card(shared, key, entry, fetch, titles);
         let average = match status.as_str() {
             "finished" if seconds < 60 => average_seconds(shared, entry),
             _ => 0,
@@ -484,18 +486,23 @@ fn payload(shared: &Shared, fetch: Option<bool>) -> Value {
     let now = keys
         .get(&snap.key)
         .filter(|_| snap.detected && !snap.paused)
-        .map(|entry| Value::Object(vn_card(shared, &snap.key, entry, fetch.map(|_| false))))
+        .map(|entry| Value::Object(vn_card(shared, &snap.key, entry, fetch.map(|_| false), titles)))
         .unwrap_or(Value::Null);
     let days = reading_days(keys.values().copied());
     if hide_vns {
         let every: Vec<String> = games.iter().map(|(key, _)| short_key(key)).collect();
         return json!({ "public": true, "now": Value::Null, "vns": [], "hidden": every, "days": days, "lists": [] });
     }
-    let lists = public_lists(&collections, &keys);
+    let lists = public_lists(&collections, &keys, titles);
     json!({ "public": true, "now": now, "vns": vns, "hidden": hidden_keys, "days": days, "lists": lists })
 }
 
-fn public_lists(collections: &[Map<String, Value>], shown: &std::collections::HashMap<String, &Map<String, Value>>) -> Vec<Value> {
+fn public_lists(
+    collections: &[Map<String, Value>],
+    shown: &std::collections::HashMap<String, &Map<String, Value>>,
+    titles: Titles,
+) -> Vec<Value> {
+    let name = |key: &String, entry: &Map<String, Value>| crate::screenshots::display_name(key, entry, titles).to_lowercase();
     collections
         .iter()
         .filter(|list| list.get("public").and_then(Value::as_bool).unwrap_or(false))
@@ -517,7 +524,7 @@ fn public_lists(collections: &[Map<String, Value>], shown: &std::collections::Ha
             let rank = |key: &String| order.iter().position(|other| other == key).unwrap_or(usize::MAX);
             members.sort_by(|a, b| {
                 rank(a.0).cmp(&rank(b.0)).then_with(|| {
-                    crate::screenshots::display_name(a.0, a.1).to_lowercase().cmp(&crate::screenshots::display_name(b.0, b.1).to_lowercase())
+                    name(a.0, a.1).cmp(&name(b.0, b.1))
                 })
             });
             let mut vns: Vec<String> = Vec::new();

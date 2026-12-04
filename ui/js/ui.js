@@ -71,6 +71,10 @@ export function flashLabel(button, text, label) {
   setTimeout(() => (button.textContent = t(label)), 1400);
 }
 
+export function nameMatches(game, text) {
+  return [game.name, ...(game.other_names || [])].some((name) => name.toLowerCase().includes(text));
+}
+
 export function setCover(box, { path = "", url = "", nsfw = false, label = "" } = {}) {
   box.replaceChildren();
   box.classList.toggle("nsfw", !!nsfw && !store.settings.allow_nsfw_covers);

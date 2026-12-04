@@ -471,8 +471,9 @@ impl Engine {
         };
 
         let vn = self.resolve_vn(&key, &cleaned, &entry, &steam_name);
+        let release_titles = self.shared.config.lock().unwrap().release_titles();
         let game_name = [
-            crate::config::selected_release_title(&entry).unwrap_or("").to_string(),
+            crate::config::shown_release_title(&entry, release_titles).unwrap_or("").to_string(),
             text(&entry, "title"),
             vn.as_ref().map(|v| v.title.clone()).unwrap_or_default(),
             steam_name.clone(),
@@ -488,7 +489,7 @@ impl Engine {
         let unmatched = matches!(self.auto_match.get(&key), Some(None));
         let learned = learned_fields(&entry, &game_name, vn.as_ref(), unmatched, &cover);
 
-        let (rules, playtime) = {
+        let (rules, playtime, titles) = {
             let mut cfg = self.shared.config.lock().unwrap();
             if !learned.is_empty() {
                 cfg.set_game(&key, learned.clone());
@@ -506,8 +507,11 @@ impl Engine {
                     .cloned()
                     .unwrap_or_default(),
             );
-            (user_rules(&extra), cfg.playtime(&key))
+            (user_rules(&extra), cfg.playtime(&key), cfg.titles())
         };
+        let shown_name = crate::config::shown_original_title(&entry, titles)
+            .map(str::to_string)
+            .unwrap_or_else(|| game_name.clone());
 
         let vn_id = text(&entry, "vndb_id");
         {
@@ -526,7 +530,8 @@ impl Engine {
         }
 
         let mut other_names = vn.as_ref().map(|v| v.other_titles.clone()).unwrap_or_default();
-        if crate::config::selected_release_title(&entry).is_some() {
+        if let Some(release) = crate::config::selected_release_title(&entry) {
+            other_names.push(release.to_string());
             other_names.push(text(&entry, "vndb_release_alttitle"));
             if let Some(vn) = &vn {
                 other_names.push(vn.title.clone());
@@ -554,7 +559,7 @@ impl Engine {
             && !entry.get("match_checked").and_then(Value::as_bool).unwrap_or(false)
             && playtime < 600;
         if needs_check && self.announced.insert(key.clone()) {
-            self.announce_new_vn(&game_name, cover.local_path.clone());
+            self.announce_new_vn(&shown_name, cover.local_path.clone());
         }
 
         self.store(Snapshot {
@@ -567,6 +572,7 @@ impl Engine {
             emulator: emulated.map(|game| game.emulator).unwrap_or_default(),
             raw_title: target.title,
             game_name,
+            shown_name,
             section_type: info.section_type,
             section_label: info.section_label,
             cover,
@@ -793,7 +799,7 @@ impl Engine {
             .cloned()
             .unwrap_or_else(|| "Visual Novel".into());
         let entry = cfg.game(&snap.key);
-        let original = Some(presence::preferred_title(snap, &entry, &cfg.str("title_language")))
+        let original = Some(presence::preferred_title(snap, &entry, &cfg.str("title_language"), cfg.release_titles()))
             .filter(|title| !title.is_empty());
         // The other title shows when hovering the cover.
         let (name, hover) = match original {
@@ -823,6 +829,7 @@ impl Engine {
                 &entry,
                 &cfg.str("title_language"),
                 language,
+                cfg.release_titles(),
             );
             presence::apply(
                 &mut activity,
@@ -957,8 +964,18 @@ fn learned_fields(
         if text(entry, "vndb_id").is_empty() && text(entry, "matched_vndb_id") != vn.id {
             learned.insert("matched_vndb_id".into(), json!(vn.id));
         }
-    } else if unmatched && !text(entry, "matched_vndb_id").is_empty() {
-        learned.insert("matched_vndb_id".into(), json!(""));
+        let original = vn.alt_title.trim();
+        if text(entry, "original_title_vn") != vn.id || text(entry, "original_title") != original {
+            learned.insert("original_title".into(), json!(original));
+            learned.insert("original_title_vn".into(), json!(vn.id));
+        }
+    } else {
+        if unmatched && !text(entry, "matched_vndb_id").is_empty() {
+            learned.insert("matched_vndb_id".into(), json!(""));
+        }
+        if learned.contains_key("name") && !text(entry, "original_title").is_empty() {
+            learned.insert("original_title".into(), json!(""));
+        }
     }
     if !entry.contains_key("status") {
         learned.insert("status".into(), json!("playing"));
@@ -973,7 +990,29 @@ fn learned_fields(
 
 #[cfg(test)]
 mod tests {
-    use super::release_cover_discord_image;
+    use super::*;
+
+    #[test]
+    fn the_original_title_is_learned_with_the_vn_and_dropped_with_its_name() {
+        let cover = Cover::default();
+        let vn = VnResult {
+            id: "v1".into(),
+            title: "Senren * Banka".into(),
+            alt_title: "千恋＊万花".into(),
+            ..Default::default()
+        };
+        let mut entry = Map::new();
+        let learned = learned_fields(&entry, "Senren * Banka", Some(&vn), false, &cover);
+        assert_eq!(learned["original_title"], "千恋＊万花");
+        assert_eq!(learned["original_title_vn"], "v1");
+        entry.extend(learned);
+        assert!(learned_fields(&entry, "Senren * Banka", Some(&vn), false, &cover).is_empty());
+        assert!(learned_fields(&entry, "Senren * Banka", None, false, &cover).is_empty());
+
+        let learned = learned_fields(&entry, "Window title", None, false, &cover);
+        assert_eq!(learned["name"], "Window title");
+        assert_eq!(learned["original_title"], "");
+    }
 
     #[test]
     fn release_cover_respects_nsfw_and_requires_https() {

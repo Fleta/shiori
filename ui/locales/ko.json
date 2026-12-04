@@ -1365,6 +1365,10 @@
     "That collection doesn't exist anymore.": "이 컬렉션은 더 이상 존재하지 않습니다.",
     "Go back": "뒤로",
     "{date} {year}": "{year}년 {date}",
-    "{weekday} {date}": "{date} ({weekday})"
+    "{weekday} {date}": "{date} ({weekday})",
+    "Show release names": "릴리스 이름 표시",
+    "Off: a VN keeps its own title after you pick a release. On: it shows the release's name, here and on Discord.": "끔: 릴리스를 선택해도 VN 제목을 그대로 표시합니다. 켬: 여기와 Discord에 릴리스 이름을 표시합니다.",
+    "Title in the app": "앱에 표시할 제목",
+    "The original title comes from VNDB. VNs without one keep the romanized title. Discord has its own setting.": "원제는 VNDB에서 가져옵니다. 없는 경우 로마자 제목 그대로 표시됩니다. Discord는 별도 설정을 따릅니다."
   }
 }

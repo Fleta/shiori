@@ -2,7 +2,7 @@ import { $, el, html, template } from "../dom.js";
 import { formatPlaytime } from "../format.js";
 import { register, show } from "../router.js";
 import { store, subscribe } from "../store.js";
-import { call, confirmButton, openDialog, setCover, toast } from "../ui.js";
+import { call, confirmButton, nameMatches, openDialog, setCover, toast } from "../ui.js";
 import { collectionById, collectionList, pickGames } from "../components/collections.js";
 import { t } from "../i18n.js";
 
@@ -360,7 +360,7 @@ function renderDetail() {
   const status = part("status").value;
   part("status").hidden = view.kind === "status";
   const shown = view.members
-    .filter((game) => !filter || game.name.toLowerCase().includes(filter))
+    .filter((game) => !filter || nameMatches(game, filter))
     .filter((game) => view.kind === "status" || !status || game.status === status);
   if (SORTS[sort]) {
     shown.sort(SORTS[sort]);
