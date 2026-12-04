@@ -1,7 +1,7 @@
 import { el } from "../dom.js";
 import { store } from "../store.js";
 import { pickFolder } from "../tauri.js";
-import { call, openDialog } from "../ui.js";
+import { call, nameMatches, openDialog } from "../ui.js";
 import { t } from "../i18n.js";
 
 export const collectionList = () =>
@@ -53,7 +53,7 @@ export async function pickGames(collection, games) {
     count.textContent = t("{n} selected", { n: chosen.size });
     list.replaceChildren(
       ...sorted
-        .filter((game) => !text || game.name.toLowerCase().includes(text))
+        .filter((game) => !text || nameMatches(game, text))
         .map((game) => {
           const box = el("input", { type: "checkbox", checked: chosen.has(game.key) });
           box.onchange = () => {

@@ -1365,6 +1365,10 @@
     "That collection doesn't exist anymore.": "该合集已不存在。",
     "Go back": "返回",
     "{date} {year}": "{date} {year}",
-    "{weekday} {date}": "{weekday} {date}"
+    "{weekday} {date}": "{weekday} {date}",
+    "Show release names": "显示发行版本名称",
+    "Off: a VN keeps its own title after you pick a release. On: it shows the release's name, here and on Discord.": "关闭时：选择发行版本后仍显示 VN 标题。开启时：在此处和 Discord 上显示发行版本名称。",
+    "Title in the app": "应用程式内的标题",
+    "The original title comes from VNDB. VNs without one keep the romanized title. Discord has its own setting.": "原名来自 VNDB。没有的 VN 会保留罗马字标题。Discord 有单独的设置。"
   }
 }

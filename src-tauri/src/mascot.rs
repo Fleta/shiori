@@ -1973,7 +1973,7 @@ fn reading_now(app: &AppHandle) -> Option<Reading> {
         0
     };
     Some(Reading {
-        name: snap.game_name,
+        name: snap.shown_name,
         total: crate::engine::format_playtime(snap.playtime_seconds, language),
         session: crate::engine::format_playtime(session, language),
     })
@@ -2008,7 +2008,7 @@ pub fn poke(app: &AppHandle, label: &str) {
 }
 
 pub fn react(app: &AppHandle, old: &Snapshot, new: &Snapshot) {
-    let name = new.game_name.clone();
+    let name = new.shown_name.clone();
     let section = new.section_label.clone();
 
     if new.detected && (!old.detected || old.key != new.key) {

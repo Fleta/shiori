@@ -48,7 +48,7 @@ function renderSnapshot(snap) {
     return;
   }
 
-  part("title").textContent = snap.game_name || snap.raw_title;
+  part("title").textContent = snap.shown_name || snap.raw_title;
   part("sub").textContent = [snap.engine_name, snap.exe].filter(Boolean).join("  ·  ");
   const newGame = !!snap.emulator && !snap.vn;
   part("emu-hint").hidden = !newGame;
@@ -72,7 +72,7 @@ function renderSnapshot(snap) {
     percent === null ? "" : t("Average length on VNDB: {length}", { length: lengthText(length) });
 
   const cover = snap.cover || {};
-  setCover(part("cover"), { path: cover.local_path, nsfw: cover.nsfw, label: snap.game_name });
+  setCover(part("cover"), { path: cover.local_path, nsfw: cover.nsfw, label: snap.shown_name });
 
   const hidden = cover.nsfw && !store.settings.allow_nsfw_covers;
   const backdrop = cover.local_path && !hidden ? `url("${fileUrl(cover.local_path)}")` : "none";

@@ -220,6 +220,7 @@ pub fn preview(cfg: &Config, src: &Path, shown: impl Fn(&str, &Entry) -> bool) -
     let side = |entry: &Entry| json!({ "seconds": seconds(entry), "status": status(entry) });
     let cover = |entry: &Entry| cfg.cached_cover(entry).map(|p| p.to_string_lossy().to_string());
     let nsfw = |entry: &Entry| entry.get("cover_nsfw").and_then(Value::as_bool).unwrap_or(false);
+    let titles = cfg.titles();
 
     let mut items = Vec::new();
     for (key, entry) in &cloud {
@@ -231,7 +232,7 @@ pub fn preview(cfg: &Config, src: &Path, shown: impl Fn(&str, &Entry) -> bool) -
         };
         items.push(json!({
             "key": key,
-            "name": crate::screenshots::display_name(key, entry),
+            "name": crate::screenshots::display_name(key, entry, titles),
             "cover": cover(entry).or_else(|| mine.and_then(cover)),
             "nsfw": nsfw(entry),
             "cloud": side(entry),
@@ -245,7 +246,7 @@ pub fn preview(cfg: &Config, src: &Path, shown: impl Fn(&str, &Entry) -> bool) -
         }
         items.push(json!({
             "key": key,
-            "name": crate::screenshots::display_name(key, entry),
+            "name": crate::screenshots::display_name(key, entry, titles),
             "cover": cover(entry),
             "nsfw": nsfw(entry),
             "cloud": null,

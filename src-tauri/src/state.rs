@@ -27,6 +27,7 @@ pub struct Snapshot {
     pub emulator: String,
     pub raw_title: String,
     pub game_name: String,
+    pub shown_name: String,
     pub section_type: String,
     pub section_label: String,
     pub cover: Cover,

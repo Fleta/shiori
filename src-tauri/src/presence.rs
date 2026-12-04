@@ -68,8 +68,8 @@ pub fn upgrade_templates(custom: &mut Value) {
     }
 }
 
-pub fn original_title(snap: &Snapshot, entry: &Map<String, Value>) -> String {
-    if crate::config::selected_release_title(entry).is_some() {
+pub fn original_title(snap: &Snapshot, entry: &Map<String, Value>, release_titles: bool) -> String {
+    if crate::config::shown_release_title(entry, release_titles).is_some() {
         return text(entry, "vndb_release_alttitle").trim().to_string();
     }
     snap.vn
@@ -82,22 +82,28 @@ pub fn english_title(snap: &Snapshot) -> String {
     snap.vn.as_ref().map(|vn| vn.english_title.trim().to_string()).unwrap_or_default()
 }
 
-pub fn preferred_title(snap: &Snapshot, entry: &Map<String, Value>, title_language: &str) -> String {
+pub fn preferred_title(snap: &Snapshot, entry: &Map<String, Value>, title_language: &str, release_titles: bool) -> String {
     match title_language {
-        "original" => original_title(snap, entry),
+        "original" => original_title(snap, entry, release_titles),
         "english" => english_title(snap),
         _ => String::new(),
     }
 }
 
-pub fn vars(snap: &Snapshot, entry: &Map<String, Value>, title_language: &str, language: &str) -> Vars {
+pub fn vars(
+    snap: &Snapshot,
+    entry: &Map<String, Value>,
+    title_language: &str,
+    language: &str,
+    release_titles: bool,
+) -> Vars {
     let romanized = [&snap.game_name, &snap.raw_title]
         .into_iter()
         .find(|n| !n.is_empty())
         .cloned()
         .unwrap_or_else(|| "Visual Novel".into());
-    let original = original_title(snap, entry);
-    let preferred = preferred_title(snap, entry, title_language);
+    let original = original_title(snap, entry, release_titles);
+    let preferred = preferred_title(snap, entry, title_language, release_titles);
     let title = if preferred.is_empty() { romanized.clone() } else { preferred };
     let length = snap.vn.as_ref().map_or(0, |vn| vn.length_minutes);
     let progress = (length > 0)
@@ -294,13 +300,31 @@ mod tests {
             ("vndb_release_title".into(), Value::from("Release")),
             ("vndb_release_alttitle".into(), Value::from("Release original")),
         ]);
-        assert_eq!(original_title(&snap, &entry), "Release original");
-        assert_eq!(vars(&snap, &entry, "original", "en")[0].1, "Release original");
+        assert_eq!(original_title(&snap, &entry, true), "Release original");
+        assert_eq!(vars(&snap, &entry, "original", "en", true)[0].1, "Release original");
         entry.insert("vndb_release_alttitle".into(), Value::from(""));
-        assert_eq!(original_title(&snap, &entry), "");
-        assert_eq!(vars(&snap, &entry, "original", "en")[0].1, "Release");
+        assert_eq!(original_title(&snap, &entry, true), "");
+        assert_eq!(vars(&snap, &entry, "original", "en", true)[0].1, "Release");
         entry.insert("vndb_release_id".into(), Value::from(""));
-        assert_eq!(original_title(&snap, &entry), "VN original");
+        assert_eq!(original_title(&snap, &entry, true), "VN original");
+    }
+
+    #[test]
+    fn the_vn_title_is_shown_unless_release_names_are_on() {
+        let snap = Snapshot {
+            game_name: "VN".into(),
+            vn: Some(crate::vndb::VnResult { alt_title: "VN original".into(), ..Default::default() }),
+            ..Default::default()
+        };
+        let entry = Map::from_iter([
+            ("vndb_release_id".into(), Value::from("r1")),
+            ("vndb_release_title".into(), Value::from("Release")),
+            ("vndb_release_alttitle".into(), Value::from("Release original")),
+        ]);
+        assert_eq!(original_title(&snap, &entry, false), "VN original");
+        assert_eq!(vars(&snap, &entry, "original", "en", false)[0].1, "VN original");
+        assert_eq!(vars(&snap, &entry, "romanized", "en", false)[0].1, "VN");
+        assert_eq!(vars(&snap, &entry, "original", "en", true)[0].1, "Release original");
     }
 
     fn sample() -> Vars {

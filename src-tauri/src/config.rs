@@ -12,6 +12,49 @@ pub fn selected_release_title(entry: &Entry) -> Option<&str> {
     (!id.trim().is_empty() && !title.trim().is_empty()).then_some(title)
 }
 
+pub fn shown_release_title(entry: &Entry, release_titles: bool) -> Option<&str> {
+    selected_release_title(entry).filter(|_| release_titles)
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Titles {
+    pub release: bool,
+    pub original: bool,
+}
+
+pub fn vn_id(entry: &Entry) -> &str {
+    ["vndb_id", "matched_vndb_id"]
+        .into_iter()
+        .filter_map(|field| entry.get(field)?.as_str())
+        .find(|id| !id.is_empty())
+        .unwrap_or("")
+}
+
+fn original_title_known(entry: &Entry) -> bool {
+    let vn = vn_id(entry);
+    !vn.is_empty() && entry.get("original_title_vn").and_then(Value::as_str) == Some(vn)
+}
+
+pub fn original_title_pending(entry: &Entry) -> bool {
+    !vn_id(entry).is_empty() && !original_title_known(entry)
+}
+
+pub fn original_title(entry: &Entry) -> Option<&str> {
+    let title = entry.get("original_title")?.as_str()?.trim();
+    (!title.is_empty() && original_title_known(entry)).then_some(title)
+}
+
+pub fn shown_original_title(entry: &Entry, titles: Titles) -> Option<&str> {
+    if !titles.original {
+        return None;
+    }
+    if shown_release_title(entry, titles.release).is_some() {
+        let title = entry.get("vndb_release_alttitle")?.as_str()?.trim();
+        return (!title.is_empty()).then_some(title);
+    }
+    original_title(entry)
+}
+
 pub const STATUSES: [&str; 4] = ["playing", "finished", "stalled", "dropped"];
 
 fn defaults() -> Map<String, Value> {
@@ -93,6 +136,8 @@ fn defaults() -> Map<String, Value> {
         "vndb_import_finished": false,
         "vndb_mark_playing": true,
         "vndb_release_medium": "",
+        "release_titles": false,
+        "app_title_language": "romanized",
         "screenshot_hotkey": "PrintScreen",
         "screenshot_volume": 30,
         "clip_enabled": true,
@@ -477,6 +522,17 @@ impl Config {
 
     pub fn bool(&self, key: &str) -> bool {
         self.data.get(key).and_then(Value::as_bool).unwrap_or(false)
+    }
+
+    pub fn release_titles(&self) -> bool {
+        self.bool("release_titles")
+    }
+
+    pub fn titles(&self) -> Titles {
+        Titles {
+            release: self.release_titles(),
+            original: self.str("app_title_language") == "original",
+        }
     }
 
     pub fn num(&self, key: &str) -> f64 {
@@ -920,6 +976,59 @@ mod tests {
             cfg.update(Map::from_iter([("vndb_release_medium".into(), json!(value))])).unwrap();
             assert_eq!(Config::load(&cfg.dir).str("vndb_release_medium"), value);
         }
+    }
+
+    #[test]
+    fn release_names_are_off_until_turned_on() {
+        let mut cfg = library("release-titles");
+        assert!(!cfg.release_titles());
+        cfg.update(Map::from_iter([("release_titles".into(), json!(true))])).unwrap();
+        assert!(Config::load(&cfg.dir).release_titles());
+    }
+
+    #[test]
+    fn titles_stay_romanized_until_original_is_picked() {
+        let mut cfg = library("app-title-language");
+        assert_eq!(cfg.titles(), Titles::default());
+        cfg.update(Map::from_iter([("app_title_language".into(), json!("original"))])).unwrap();
+        assert_eq!(Config::load(&cfg.dir).titles(), Titles { release: false, original: true });
+    }
+
+    #[test]
+    fn the_original_title_only_counts_for_the_vn_it_came_from() {
+        let both = Titles { release: true, original: true };
+        let original = Titles { release: false, original: true };
+        let mut entry = Entry::from_iter([
+            ("vndb_id".into(), json!("v1")),
+            ("title".into(), json!("Senren * Banka")),
+        ]);
+        assert!(original_title_pending(&entry));
+        assert_eq!(shown_original_title(&entry, original), None);
+
+        entry.insert("original_title".into(), json!("千恋＊万花"));
+        entry.insert("original_title_vn".into(), json!("v1"));
+        assert!(!original_title_pending(&entry));
+        assert_eq!(shown_original_title(&entry, original), Some("千恋＊万花"));
+        assert_eq!(shown_original_title(&entry, Titles::default()), None);
+
+        entry.insert("vndb_release_id".into(), json!("r1"));
+        entry.insert("vndb_release_title".into(), json!("Senren * Banka - Download Edition"));
+        assert_eq!(shown_original_title(&entry, original), Some("千恋＊万花"));
+        assert_eq!(shown_original_title(&entry, both), None);
+        entry.insert("vndb_release_alttitle".into(), json!("千恋＊万花 ダウンロード版"));
+        assert_eq!(shown_original_title(&entry, both), Some("千恋＊万花 ダウンロード版"));
+
+        entry.insert("vndb_id".into(), json!("v2"));
+        assert!(original_title_pending(&entry));
+        assert_eq!(shown_original_title(&entry, original), None);
+
+        entry.insert("original_title".into(), json!(""));
+        entry.insert("original_title_vn".into(), json!("v2"));
+        assert!(!original_title_pending(&entry));
+        assert_eq!(shown_original_title(&entry, original), None);
+
+        let unmatched = Entry::from_iter([("name".into(), json!("Some game"))]);
+        assert!(!original_title_pending(&unmatched));
     }
 
     #[test]

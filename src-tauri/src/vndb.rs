@@ -300,6 +300,32 @@ fn collect_vn_dates(
     collect_dates(&ids, 'v', fetch, |vn| Ok((text(&vn["id"]), text(&vn["released"]))))
 }
 
+fn collect_titles(
+    ids: &[String],
+    mut fetch: impl FnMut(&Value) -> Result<Value, String>,
+) -> Result<HashMap<String, (String, String)>, String> {
+    let ids: Vec<String> = ids.iter().map(|id| vn_id(id)).filter(|id| valid_vndb_id(id, 'v')).collect();
+    let mut titles = HashMap::new();
+    for chunk in ids.chunks(100) {
+        let mut filters = vec![json!("or")];
+        filters.extend(chunk.iter().map(|id| json!(["id", "=", id])));
+        let filters = if chunk.len() == 1 {
+            filters[1].clone()
+        } else {
+            Value::Array(filters)
+        };
+        let body = json!({"filters": filters, "fields": "title,alttitle", "results": 100});
+        let data = fetch(&body)?;
+        let results = data["results"]
+            .as_array()
+            .ok_or_else(|| "Couldn't read titles from VNDB.".to_string())?;
+        for vn in results {
+            titles.insert(text(&vn["id"]), (text(&vn["title"]), text(&vn["alttitle"])));
+        }
+    }
+    Ok(titles)
+}
+
 pub struct Vndb {
     http: reqwest::blocking::Client,
     last_call: Mutex<Instant>,
@@ -479,6 +505,16 @@ impl Vndb {
 
     pub fn release_dates(&self, ids: &[String]) -> Result<HashMap<String, String>, String> {
         collect_vn_dates(ids, |body| self.post("/vn", body))
+    }
+
+    pub fn cached_titles(&self, id: &str) -> Option<(String, String)> {
+        let raw = self.cached_raw(id)?;
+        let title = text(&raw["title"]);
+        (!title.is_empty()).then(|| (title, text(&raw["alttitle"])))
+    }
+
+    pub fn titles(&self, ids: &[String]) -> Result<HashMap<String, (String, String)>, String> {
+        collect_titles(ids, |body| self.post("/vn", body))
     }
 
     pub fn selected_release_dates(&self, ids: &[String]) -> Result<HashMap<String, String>, String> {
@@ -1044,6 +1080,27 @@ mod tests {
         assert!(!dates.contains_key("v42"));
         assert!(asked.iter().all(|filter| !filter.contains("x12") && !filter.contains("v123456789") && !filter.contains("\"v0\"")));
         assert!(collect_vn_dates(&["v1".into(), "v2".into()], |_| Err("network error".into())).is_err());
+    }
+
+    #[test]
+    fn titles_are_asked_together_and_skip_bad_ids() {
+        let ids: Vec<String> = ["v1", "x12", "v2"].map(String::from).to_vec();
+        let mut asked = Vec::new();
+        let titles = collect_titles(&ids, |body| {
+            asked.push(body.clone());
+            Ok(json!({"results": [
+                {"id": "v1", "title": "Tsukihime", "alttitle": "月姫"},
+                {"id": "v2", "title": "Fate/stay night", "alttitle": null},
+            ]}))
+        })
+        .unwrap();
+        assert_eq!(asked.len(), 1);
+        assert_eq!(asked[0]["fields"], "title,alttitle");
+        assert!(!asked[0]["filters"].to_string().contains("x12"));
+        assert_eq!(titles["v1"], ("Tsukihime".to_string(), "月姫".to_string()));
+        assert_eq!(titles["v2"], ("Fate/stay night".to_string(), String::new()));
+        assert!(collect_titles(&["v1".into()], |_| Err("network error".into())).is_err());
+        assert!(collect_titles(&["v1".into()], |_| Ok(json!({}))).is_err());
     }
 
     #[test]

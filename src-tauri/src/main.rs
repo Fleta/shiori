@@ -275,6 +275,7 @@ fn main() {
             commands::library::remove_game,
             commands::library::confirm_match,
             commands::library::fill_release_dates,
+            commands::library::fill_original_titles,
             commands::library::delete_game,
             commands::library::match_checked,
             commands::library::vndb_pull_preview,
