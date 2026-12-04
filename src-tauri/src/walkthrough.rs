@@ -16,6 +16,7 @@ const USER_AGENT: &str = concat!("ShioriRPC/", env!("CARGO_PKG_VERSION"));
 const TRANSLATE_URL: &str = "https://translate.googleapis.com/translate_a/t?client=gtx&sl=ja&tl=en";
 const BATCH_CHARS: usize = 3000;
 const BATCH_LINES: usize = 80;
+const COMMUNITY_HOURS: i64 = 12;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Entry {
@@ -29,6 +30,10 @@ pub struct Step {
     pub text: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub hint: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub image: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub spoiler: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -315,20 +320,20 @@ fn finish(line: Line, steps: &mut Vec<Step>) {
         let main = trim_marks(&line.main());
         let hint = trim_marks(&line.hint());
         if main.is_empty() {
-            Step { kind: "choice".into(), text: hint, hint: String::new() }
+            Step { kind: "choice".into(), text: hint, hint: String::new(), image: String::new(), spoiler: false }
         } else {
-            Step { kind: "choice".into(), text: main, hint }
+            Step { kind: "choice".into(), text: main, hint, image: String::new(), spoiler: false }
         }
     } else if is_blue(&color) {
-        Step { kind: "ending".into(), text: trim_marks(&text), hint: String::new() }
+        Step { kind: "ending".into(), text: trim_marks(&text), hint: String::new(), image: String::new(), spoiler: false }
     } else if is_red(&color) || text.starts_with('◆') {
-        Step { kind: "save".into(), text: trim_marks(&text), hint: String::new() }
+        Step { kind: "save".into(), text: trim_marks(&text), hint: String::new(), image: String::new(), spoiler: false }
     } else if !color.is_empty() && text.starts_with('★') {
-        Step { kind: "choice".into(), text: trim_marks(&text), hint: String::new() }
+        Step { kind: "choice".into(), text: trim_marks(&text), hint: String::new(), image: String::new(), spoiler: false }
     } else if color.is_empty() && text.starts_with('■') {
-        Step { kind: "heading".into(), text: trim_marks(&text), hint: String::new() }
+        Step { kind: "heading".into(), text: trim_marks(&text), hint: String::new(), image: String::new(), spoiler: false }
     } else {
-        Step { kind: "note".into(), text: trim_marks(&text), hint: String::new() }
+        Step { kind: "note".into(), text: trim_marks(&text), hint: String::new(), image: String::new(), spoiler: false }
     };
     if !step.text.is_empty() {
         steps.push(step);
@@ -679,9 +684,90 @@ fn save(shared: &Shared, key: &str, saved: &Saved) -> Result<(), String> {
     write(&file_for(shared, key), saved)
 }
 
+fn vndb_of(shared: &Shared, key: &str) -> String {
+    let entry = shared.config.lock().unwrap().game(key);
+    ["vndb_id", "matched_vndb_id"]
+        .iter()
+        .filter_map(|f| entry.get(*f).and_then(Value::as_str))
+        .find(|id| !id.is_empty())
+        .unwrap_or("")
+        .to_string()
+}
+
+fn is_community(url: &str) -> bool {
+    url.contains("#guide-") && url.contains("/vn/v")
+}
+
+#[derive(Deserialize)]
+struct CommunityGuide {
+    id: u64,
+    title: String,
+    author: String,
+    #[serde(default)]
+    handle: String,
+    routes: Vec<Route>,
+}
+
+#[derive(Deserialize)]
+struct Community {
+    guides: Vec<CommunityGuide>,
+}
+
+fn community_url(vn: &str, id: u64) -> String {
+    format!("{}/vn/{vn}?tab=guides#guide-{id}", crate::cloud::site())
+}
+
+fn community_guides(vn: &str) -> Result<Vec<(Entry, Vec<Route>)>, String> {
+    if !vn.starts_with('v') || !vn[1..].chars().all(|c| c.is_ascii_digit()) || vn.len() < 2 {
+        return Ok(Vec::new());
+    }
+    let url = format!("{}/api/walkthroughs/{vn}", crate::cloud::site());
+    let response = http()?.get(&url).send().map_err(|e| e.to_string())?;
+    if !response.status().is_success() {
+        return Err(format!("community walkthroughs: {}", response.status()));
+    }
+    let body: Community = response.json().map_err(|e| e.to_string())?;
+    Ok(body
+        .guides
+        .into_iter()
+        .filter(|g| g.routes.iter().any(|r| r.steps.iter().any(|s| s.kind == "choice")))
+        .map(|g| {
+            let title = if !g.handle.is_empty() {
+                format!("{} · @{}", g.title, g.handle)
+            } else if g.author.is_empty() {
+                g.title
+            } else {
+                format!("{} · {}", g.title, g.author)
+            };
+            (Entry { title, url: community_url(vn, g.id) }, g.routes)
+        })
+        .collect())
+}
+
+fn community_routes(url: &str) -> Result<Vec<Route>, String> {
+    let vn = url.split("/vn/").nth(1).and_then(|rest| rest.split(['?', '#', '/']).next()).unwrap_or("");
+    let guides = community_guides(vn)?;
+    guides
+        .into_iter()
+        .find(|(entry, _)| entry.url.ends_with(&url[url.find("#guide-").unwrap_or(0)..]))
+        .map(|(_, routes)| routes)
+        .ok_or_else(|| "this walkthrough was removed".into())
+}
+
+pub fn community_entries(shared: &Shared, key: &str) -> Vec<Entry> {
+    community_guides(&vndb_of(shared, key)).map(|g| g.into_iter().map(|(e, _)| e).collect()).unwrap_or_default()
+}
+
 fn download(shared: &Shared, key: &str, entry: &Entry, old: Option<Saved>) -> Result<Saved, String> {
+    let community = is_community(&entry.url);
     let nook = is_nook(&entry.url);
-    let routes = if nook { parse_nook(&nook_content(&entry.url)?) } else { parse(&fetch(&entry.url)?) };
+    let routes = if community {
+        community_routes(&entry.url)?
+    } else if nook {
+        parse_nook(&nook_content(&entry.url)?)
+    } else {
+        parse(&fetch(&entry.url)?)
+    };
     if routes.is_empty() {
         return Err("no choices on that page".into());
     }
@@ -693,8 +779,8 @@ fn download(shared: &Shared, key: &str, entry: &Entry, old: Option<Saved>) -> Re
         done: keep.as_ref().map(|o| o.done.clone()).unwrap_or_default(),
         route: keep.as_ref().map_or(0, |o| o.route.min(routes.len() - 1)),
         english: keep.as_ref().map(|o| o.english.clone()).unwrap_or_default(),
-        translated: nook,
-        source: if nook { "nook" } else { "seiya" }.into(),
+        translated: nook || community,
+        source: if community { "community" } else if nook { "nook" } else { "seiya" }.into(),
         version: SAVED_VERSION,
         routes,
     };
@@ -705,7 +791,8 @@ fn download(shared: &Shared, key: &str, entry: &Entry, old: Option<Saved>) -> Re
 pub fn get(shared: &Shared, key: &str, refresh: bool) -> Result<Option<Saved>, String> {
     let old = load(shared, key);
     if let Some(saved) = &old {
-        let stale = saved.source == "nook" && saved.version < SAVED_VERSION;
+        let stale = (saved.source == "nook" && saved.version < SAVED_VERSION)
+            || (saved.source == "community" && crate::config::now() - saved.fetched > COMMUNITY_HOURS * 3600);
         if !refresh && !stale {
             return Ok(Some(saved.clone()));
         }
@@ -714,6 +801,9 @@ pub fn get(shared: &Shared, key: &str, refresh: bool) -> Result<Option<Saved>, S
             return Ok(Some(download(shared, key, &entry, old.clone()).unwrap_or_else(|_| {
                 let mut kept = saved.clone();
                 kept.version = SAVED_VERSION;
+                if kept.source == "community" {
+                    kept.fetched = crate::config::now();
+                }
                 let _ = save(shared, key, &kept);
                 kept
             })));
@@ -731,6 +821,14 @@ pub fn get(shared: &Shared, key: &str, refresh: bool) -> Result<Option<Saved>, S
             .and_then(|all| all.into_iter().find(|e| e.url == url))
             .map_or_else(|| url.clone(), |e| e.title);
         return download(shared, key, &Entry { title, url }, None).map(Some);
+    }
+    let vn = vndb_of(shared, key);
+    if let Ok(guides) = community_guides(&vn) {
+        if let Some((entry, _)) = guides.into_iter().next() {
+            if let Ok(saved) = download(shared, key, &entry, None) {
+                return Ok(Some(saved));
+            }
+        }
     }
     let names = names_for(shared, key);
     let mut failure = None;
@@ -755,6 +853,9 @@ pub fn get(shared: &Shared, key: &str, refresh: bool) -> Result<Option<Saved>, S
 }
 
 pub fn find_in(shared: &Shared, key: &str, source: &str) -> Result<Option<Entry>, String> {
+    if source == "community" {
+        return Ok(community_guides(&vndb_of(shared, key))?.into_iter().next().map(|(e, _)| e));
+    }
     let names = names_for(shared, key);
     let lookup = |fresh| if source == "nook" { nook_index(shared, fresh) } else { index(shared, fresh) };
     if let Some(found) = best_match(&lookup(false)?, &names) {
@@ -860,7 +961,7 @@ fn finish_nook(mode: Option<&str>, text: &mut String, current: &mut Option<Route
         "bold" => "heading",
         other => other,
     };
-    route.steps.push(Step { kind: kind.into(), text: line, hint: String::new() });
+    route.steps.push(Step { kind: kind.into(), text: line, hint: String::new(), image: String::new(), spoiler: false });
 }
 
 fn finish_bold(text: &mut String, current: &mut Option<Route>) {
@@ -1097,6 +1198,16 @@ pub fn clear(shared: &Shared, key: &str) -> Result<Saved, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_community_guides() {
+        let body = r#"{"vn":"v17","guides":[{"id":3,"title":"All routes","author":"Len","url":"x","updated":1,
+            "routes":[{"name":"Nene","image":"","steps":[{"kind":"choice","text":"Roof","hint":"","image":"https://a/b.webp"}]}]}]}"#;
+        let parsed: Community = serde_json::from_str(body).unwrap();
+        assert_eq!(parsed.guides[0].routes[0].steps[0].image, "https://a/b.webp");
+        assert!(is_community(&community_url("v17", 3)));
+        assert!(!is_community("https://www.nookgaming.com/x"));
+    }
 
     #[test]
     fn nook_routes_keep_their_picture() {

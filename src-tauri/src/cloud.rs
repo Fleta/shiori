@@ -17,7 +17,7 @@ const MAX_BACKUP: usize = 25 * 1024 * 1024;
 const LOGIN_WAIT: Duration = Duration::from_secs(300);
 const USER_AGENT: &str = concat!("ShioriRPC/", env!("CARGO_PKG_VERSION"));
 
-fn site() -> String {
+pub fn site() -> String {
     let site = std::env::var("SHIORI_SYNC_SITE").unwrap_or_else(|_| SITE.to_string());
     site.trim_end_matches('/').to_string()
 }

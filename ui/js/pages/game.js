@@ -802,6 +802,9 @@ async function clearRoute() {
 }
 
 function guideNote(english) {
+  if (guide.source === "community") {
+    return "Written by a Shiori reader and checked by the team. Tick the choices as you make them.";
+  }
   if (guide.source === "nook") {
     return "From NookGaming, in English. Tick the choices as you make them.";
   }
@@ -827,7 +830,8 @@ function renderGuide() {
   const found = guide && guide.routes;
   part("guide-overlay").hidden = !found;
   part("guide-spoilers").parentElement.hidden = !found;
-  part("guide-english").parentElement.hidden = !found || guide.source === "nook";
+  part("guide-english").parentElement.hidden =
+    !found || guide.source === "nook" || guide.source === "community";
 
   if (!guide || guide.loading) {
     box.replaceChildren(el("div", { class: "hint-text" }, "Looking for a walkthrough…"));
@@ -889,7 +893,11 @@ function renderGuide() {
     el(
       "button",
       { class: "link", onclick: () => call("open_url", { url: guide.url }) },
-      raw("span", {}, `${guide.source === "nook" ? "NookGaming" : "Seiya-Saiga"} · ${guide.title}`),
+      raw(
+        "span",
+        {},
+        `${SOURCES.find((s) => s.id === guide.source)?.label || "Seiya-Saiga"} · ${guide.title}`,
+      ),
     ),
     el(
       "div",

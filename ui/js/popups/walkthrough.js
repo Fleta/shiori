@@ -83,7 +83,49 @@ function header(title) {
   return bar;
 }
 
+function grip() {
+  const handle = el("div", { class: "guide-grip", title: "Drag to resize" });
+  handle.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    handle.setPointerCapture(event.pointerId);
+    const from = { x: event.screenX, y: event.screenY, w: window.innerWidth, h: window.innerHeight };
+    let size = null;
+    let queued = false;
+    const send = (save) => size && invoke("walkthrough_resize", { ...size, save }).catch(() => {});
+    const move = (e) => {
+      size = { width: from.w + e.screenX - from.x, height: from.h + e.screenY - from.y };
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          send(false);
+        });
+      }
+    };
+    const stop = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", stop);
+      handle.removeEventListener("pointercancel", stop);
+      send(true);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", stop);
+    handle.addEventListener("pointercancel", stop);
+  });
+  return handle;
+}
+
+const resizer = grip();
+
 function render() {
+  paint();
+  box.append(resizer);
+}
+
+function paint() {
   if (!state?.key) {
     box.replaceChildren(
       header(el("b", {}, "Walkthrough")),

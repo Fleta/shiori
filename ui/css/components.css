@@ -1042,6 +1042,21 @@ button.chip:hover,
   margin-bottom: 4px;
 }
 
+.guide-step.choice:has(.guide-step-art) {
+  flex-wrap: wrap;
+}
+
+.guide-step-art {
+  display: block;
+  flex-basis: 100%;
+  max-width: 100%;
+  max-height: 200px;
+  margin: 4px 0 2px;
+  border-radius: 6px;
+  object-fit: contain;
+  object-position: left;
+}
+
 
 .guide-art {
   flex: none;

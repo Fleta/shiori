@@ -5,7 +5,7 @@ use std::time::Duration;
 use serde::Serialize;
 use serde_json::json;
 use tauri::{
-    AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindow,
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder,
 };
 
@@ -109,6 +109,32 @@ fn popup(
 
 const GUIDE: &str = "walkthrough";
 const GUIDE_SIZE: (f64, f64) = (380.0, 440.0);
+const GUIDE_MIN: (f64, f64) = (300.0, 260.0);
+const GUIDE_MAX: (f64, f64) = (1000.0, 1400.0);
+
+fn clamp_guide(width: f64, height: f64) -> (f64, f64) {
+    let width = if width.is_finite() { width } else { GUIDE_SIZE.0 };
+    let height = if height.is_finite() { height } else { GUIDE_SIZE.1 };
+    (width.clamp(GUIDE_MIN.0, GUIDE_MAX.0).round(), height.clamp(GUIDE_MIN.1, GUIDE_MAX.1).round())
+}
+
+fn guide_size(shared: &Shared) -> (f64, f64) {
+    let cfg = shared.config.lock().unwrap();
+    let size = cfg.get("walkthrough_overlay_size").and_then(|at| Some((at.get(0)?.as_f64()?, at.get(1)?.as_f64()?)));
+    size.map_or(GUIDE_SIZE, |(w, h)| clamp_guide(w, h))
+}
+
+pub fn resize_walkthrough(shared: &Shared, width: f64, height: f64, save: bool) -> (f64, f64) {
+    let (width, height) = clamp_guide(width, height);
+    if let Some(window) = shared.app.get_webview_window(GUIDE) {
+        let _ = window.set_size(LogicalSize::new(width, height));
+    }
+    if save {
+        let changes = serde_json::Map::from_iter([("walkthrough_overlay_size".to_string(), json!([width, height]))]);
+        let _ = shared.config.lock().unwrap().update(changes);
+    }
+    (width, height)
+}
 
 fn guide_position(shared: &Shared) -> Option<(i32, i32)> {
     let cfg = shared.config.lock().unwrap();
@@ -155,12 +181,14 @@ pub fn toggle_walkthrough(shared: &Arc<Shared>) {
         let snap = shared.snapshot();
         let area = (snap.detected && snap.hwnd != 0)
             .then(|| crate::capture::client_rect_on_screen(winapi::content_window(snap.hwnd)));
-        let Some(window) = popup(&shared.app, GUIDE, "walkthrough.html", GUIDE_SIZE.0, GUIDE_SIZE.1) else {
+        let size = guide_size(&shared);
+        let Some(window) = popup(&shared.app, GUIDE, "walkthrough.html", size.0, size.1) else {
             return;
         };
+        let _ = window.set_size(LogicalSize::new(size.0, size.1));
         let scale = window.scale_factor().unwrap_or(1.0);
         let gap = (16.0 * scale) as i32;
-        let width = (GUIDE_SIZE.0 * scale) as i32;
+        let width = (size.0 * scale) as i32;
         let (x, y) = match (guide_position(&shared), area) {
             (Some(at), _) => at,
             (None, Some(area)) => (area.right - width - gap, area.top + gap),

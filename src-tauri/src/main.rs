@@ -357,6 +357,7 @@ fn main() {
             commands::walkthrough::walkthrough_route,
             commands::walkthrough::walkthrough_clear,
             commands::walkthrough::walkthrough_current,
+            commands::walkthrough::walkthrough_resize,
             commands::cloud::cloud_status,
             commands::cloud::cloud_login,
             commands::cloud::cloud_save,

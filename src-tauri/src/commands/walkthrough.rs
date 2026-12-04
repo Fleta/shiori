@@ -31,9 +31,14 @@ pub async fn walkthrough_get(shared: SharedState<'_>, key: String, refresh: bool
 }
 
 #[tauri::command]
-pub async fn walkthrough_search(shared: SharedState<'_>, query: String) -> Result<Vec<Entry>, String> {
+pub async fn walkthrough_search(shared: SharedState<'_>, query: String, key: Option<String>) -> Result<Vec<Entry>, String> {
     let shared = Arc::clone(&shared);
-    blocking(move || Ok(walkthrough::search(&walkthrough::all_entries(&shared)?, &query))).await
+    blocking(move || {
+        let mut found = key.map(|key| walkthrough::community_entries(&shared, &key)).unwrap_or_default();
+        found.extend(walkthrough::search(&walkthrough::all_entries(&shared)?, &query));
+        Ok(found)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -110,6 +115,11 @@ pub async fn walkthrough_current(shared: SharedState<'_>) -> Result<Value, Strin
         Ok(out)
     })
     .await
+}
+
+#[tauri::command]
+pub fn walkthrough_resize(shared: SharedState<'_>, width: f64, height: f64, save: bool) -> (f64, f64) {
+    crate::ui_windows::resize_walkthrough(&shared, width, height, save)
 }
 
 #[tauri::command]

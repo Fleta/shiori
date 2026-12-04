@@ -28,6 +28,22 @@ export function routeArt(route) {
   return box;
 }
 
+function stepArt(step) {
+  if (!step.image) {
+    return null;
+  }
+  const picture = el("img", {
+    class: "guide-step-art",
+    alt: "",
+    draggable: "false",
+    loading: "lazy",
+    referrerpolicy: "no-referrer",
+  });
+  picture.onerror = () => picture.remove();
+  picture.src = step.image;
+  return picture;
+}
+
 export function secret(tag, attrs, text, hidden) {
   const node = raw(
     tag,
@@ -87,6 +103,7 @@ export function stepRow(saved, routeIndex, index, { spoilers, english, onMark, c
   const id = stepId(routeIndex, index);
   const main = shown(saved, step.text, english);
   const hint = shown(saved, step.hint, english);
+  const hide = step.spoiler && !spoilers;
   if (step.kind === "choice") {
     const box = el("input", { type: "checkbox" });
     box.checked = saved.done.includes(id);
@@ -96,7 +113,8 @@ export function stepRow(saved, routeIndex, index, { spoilers, english, onMark, c
       { class: `guide-step choice${box.checked ? " done" : ""}${current ? " current" : ""}` },
       box,
       raw("span", { class: "guide-text", title: main.title }, main.text),
-      step.hint && raw("span", { class: "guide-hint", title: hint.title }, hint.text),
+      step.hint && secret("span", { class: "guide-hint", title: hint.title }, hint.text, hide),
+      stepArt(step),
     );
   }
   if (step.kind === "ending") {
@@ -106,15 +124,24 @@ export function stepRow(saved, routeIndex, index, { spoilers, english, onMark, c
       secret("span", { title: main.title }, main.text, !spoilers),
     );
   }
-  return raw("div", { class: `guide-step ${step.kind}`, title: main.title }, main.text);
+  return el(
+    "div",
+    { class: `guide-step ${step.kind}`, title: main.title },
+    secret("span", {}, main.text, hide),
+    stepArt(step),
+  );
 }
 
 export const SOURCES = [
+  { id: "community", label: "Shiori community", hint: "Written by readers" },
   { id: "nook", label: "NookGaming", hint: "English" },
   { id: "seiya", label: "Seiya-Saiga", hint: "Japanese" },
 ];
 
-export const sourceOf = (url) => (url.includes("nookgaming.com") ? "nook" : "seiya");
+export const sourceOf = (url) =>
+  url.includes("#guide-") ? "community" : url.includes("nookgaming.com") ? "nook" : "seiya";
+
+const LANGUAGE = { community: "Community", nook: "English", seiya: "Japanese" };
 
 export async function findWalkthrough(key, name, source = "") {
   const input = el("input", {
@@ -133,7 +160,7 @@ export async function findWalkthrough(key, name, source = "") {
       return;
     }
     list.replaceChildren(el("div", { class: "muted" }, "Searching…"));
-    const found = await invoke("walkthrough_search", { query }).catch(() => []);
+    const found = await invoke("walkthrough_search", { query, key }).catch(() => []);
     const results = source ? found.filter((entry) => sourceOf(entry.url) === source) : found;
     if (input.value.trim() !== query) {
       return;
@@ -151,7 +178,7 @@ export async function findWalkthrough(key, name, source = "") {
               el(
                 "span",
                 { class: "muted guide-result-lang" },
-                sourceOf(entry.url) === "nook" ? "English" : "Japanese",
+                LANGUAGE[sourceOf(entry.url)],
               ),
             ),
           )
